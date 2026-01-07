@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">Voice-viva</string>
+    <string name="title_voice_based_viva">Voice-Based\nViva</string>
+    <string name="subtitle_viva">Speak naturally, answer confidently.\nYour voice is your interface.</string>
+
+    <string name="home_title">Voice-Based Viva\nExamination System</string>
+    <string name="home_desc_1">Transform academic assessment with intelligent voice-based evaluations.</string>
+    <string name="home_desc_2">Seamless, secure, and controller-driven oral examinations designed for the modern educational environment.</string>
+    <string name="get_started">Get Started</string>
+
+    <string name="feat_voice_title">Voice Recognition</string>
+    <string name="feat_voice_desc">Advanced speech-to-text technology for accurate assessment</string>
+    
+    <string name="feat_secure_title">Secure Platform</string>
+    <string name="feat_secure_desc">Protected environment ensuring exam integrity</string>
+    
+    <string name="feat_realtime_title">Real-time Processing</string>
+    <string name="feat_realtime_desc">Instant feedback and seamless question flow</string>
+    
+    <string name="feat_mgmt_title">Easy Management</string>
+    <string name="feat_mgmt_desc">Comprehensive admin controls and reporting</string>
+
+    <string name="login_title">Login</string>
+    <string name="login_subtitle">Enter your credentials to continue</string>
+    <string name="label_reg_id">Registration Number / Admin ID</string>
+    <string name="label_password">Password</string>
+    <string name="login_button">Login</string>
+    
+    <string name="stat_automated">100%</string>
+    <string name="stat_automated_label">Automated</string>
+    <string name="stat_available">24/7</string>
+    <string name="stat_available_label">Available</string>
+    <string name="stat_secure">Secure</string>
+    <string name="stat_secure_label">Platform</string>
+
+    <string name="error_invalid_credentials">Invalid Admin ID or Password</string>
+
+    <string name="admin_dashboard">Admin Dashboard</string>
+    <string name="subjects">Subjects</string>
+    <string name="filter_by_subject">Filter by Subject</string>
+    <string name="subject_name">Subject Name</string>
+    <string name="subject_code">Subject Code</string>
+    <string name="syllabus_pdf">Syllabus PDF</string>
+    <string name="actions">Actions</string>
+    <string name="add_subject">Add Subject</string>
+
+    <string name="nav_subjects">Subjects</string>
+    <string name="nav_student_assi">Student Assi...</string>
+    <string name="nav_viva_config">Viva Config</string>
+    <string name="nav_reports">Reports</string>
+
+    <string name="hint_subject_name">Enter subject name</string>
+    <string name="hint_subject_code">Enter subject code</string>
+    <string name="upload_syllabus_pdf">Upload Syllabus PDF</string>
+    <string name="click_to_upload">Click to upload PDF</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+
+    <string name="hint_reg_id">Enter your registration number</string>
+    <string name="hint_password">Enter your password</string>
+</resources>
