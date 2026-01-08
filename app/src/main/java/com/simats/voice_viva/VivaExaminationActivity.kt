@@ -17,6 +17,8 @@ class VivaExaminationActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btn_proceed_viva).setOnClickListener {
             val intent = Intent(this, MicrophoneAccessActivity::class.java)
+            intent.putExtra("SUBJECT_ID", getIntent().getIntExtra("SUBJECT_ID", -1))
+            intent.putExtra("SUBJECT_NAME", getIntent().getStringExtra("SUBJECT_NAME"))
             startActivity(intent)
         }
     }

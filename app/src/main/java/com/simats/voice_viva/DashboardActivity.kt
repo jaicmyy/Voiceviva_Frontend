@@ -1,7 +1,6 @@
 package com.simats.voice_viva
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -20,7 +19,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.navigation.NavigationView
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -33,22 +31,28 @@ import com.simats.voice_viva.network.RetrofitClient
 import com.simats.voice_viva.network.models.Subject
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import org.json.JSONObject
 
 class DashboardActivity : AppCompatActivity() {
 
-    private val allSubjects = mutableListOf<com.simats.voice_viva.network.models.Subject>()
-    private var selectedPdfName: String? = null
+    private val allSubjects = mutableListOf<Subject>()
     private var selectedPdfUri: Uri? = null
-    private var editingIndex: Int = -1
+    private var editingSubjectId: Int? = null
 
     private val pickPdfLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val data: Intent? = result.data
             selectedPdfUri = data?.data
             selectedPdfUri?.let {
-                selectedPdfName = getFileName(it)
-                findViewById<TextView>(R.id.tv_upload_status).text = selectedPdfName
+                val fullName = getFileName(it) ?: "Syllabus"
+                val nameWithoutExt = fullName.substringBeforeLast('.')
+                findViewById<TextView>(R.id.tv_upload_status).text = fullName
                 findViewById<ImageView>(R.id.iv_upload_icon).setImageResource(R.drawable.ic_check)
+                
+                val etName = findViewById<EditText>(R.id.et_subject_name)
+                if (etName.text.toString().trim().isEmpty()) {
+                    etName.setText(nameWithoutExt)
+                }
             }
         }
     }
@@ -58,37 +62,26 @@ class DashboardActivity : AppCompatActivity() {
         setContentView(R.layout.activity_dashboard)
 
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawer_layout)
-        val spinnerFilter = findViewById<Spinner>(R.id.spinner_filter)
-        val btnBack = findViewById<ImageView>(R.id.btn_back)
-        
         val dashboardContent = findViewById<View>(R.id.dashboard_content)
         val addSubjectForm = findViewById<View>(R.id.add_subject_form)
         val btnAddSubject = findViewById<MaterialButton>(R.id.btn_add_subject)
         val btnAddBack = findViewById<ImageView>(R.id.btn_add_back)
         val btnMenu = findViewById<ImageView>(R.id.btn_menu)
         val tvTopTitle = findViewById<TextView>(R.id.tv_top_title)
-        val tvFormTitle = findViewById<TextView>(R.id.tv_form_title)
 
         val etSubjectName = findViewById<EditText>(R.id.et_subject_name)
         val etSubjectCode = findViewById<EditText>(R.id.et_subject_code)
         val layoutUpload = findViewById<LinearLayout>(R.id.layout_upload_pdf)
 
-        // Navigation Drawer Logic
+        // Sidebar / Drawer Controls
         btnMenu.setOnClickListener { drawerLayout.openDrawer(GravityCompat.START) }
         findViewById<ImageView>(R.id.btn_nav_back).setOnClickListener { drawerLayout.closeDrawer(GravityCompat.START) }
-        
-        findViewById<LinearLayout>(R.id.nav_logout).setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-        }
 
+        // --- Sidebar Menu Navigation ---
         findViewById<LinearLayout>(R.id.nav_subjects).setOnClickListener {
             drawerLayout.closeDrawer(GravityCompat.START)
             goBackToDashboard()
         }
-
-        // Sidebar Navigation
         findViewById<LinearLayout>(R.id.nav_student_assignment).setOnClickListener {
             drawerLayout.closeDrawer(GravityCompat.START)
             navigateToAssignment()
@@ -103,62 +96,42 @@ class DashboardActivity : AppCompatActivity() {
         }
         findViewById<LinearLayout>(R.id.nav_admin_profile).setOnClickListener {
             drawerLayout.closeDrawer(GravityCompat.START)
-            navigateToProfile()
+            startActivity(Intent(this, AdminProfileActivity::class.java))
+        }
+        findViewById<LinearLayout>(R.id.nav_logout).setOnClickListener {
+            startActivity(Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
         }
 
-        // Bottom Navigation
+        // --- Bottom Navigation ---
         findViewById<LinearLayout>(R.id.bottom_nav_subjects).setOnClickListener { goBackToDashboard() }
         findViewById<LinearLayout>(R.id.bottom_nav_assignment).setOnClickListener { navigateToAssignment() }
         findViewById<LinearLayout>(R.id.bottom_nav_config).setOnClickListener { navigateToVivaConfig() }
         findViewById<LinearLayout>(R.id.bottom_nav_reports).setOnClickListener { navigateToReports() }
 
-        // Setup Filter
-        val filterOptions = mutableListOf("Filter by Subject", "Data Structures", "Database Management", "Operating Systems")
-        val filterAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, filterOptions)
-        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinnerFilter.adapter = filterAdapter
-
-        spinnerFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val selected = filterOptions[position]
-                if (selected == "Filter by Subject") {
-                    updateList(allSubjects)
-                    btnBack.visibility = View.GONE
-                } else {
-                    val filtered = allSubjects.filter { it.name == selected }
-                    updateList(filtered)
-                    btnBack.visibility = View.VISIBLE
-                }
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-
-        btnBack.setOnClickListener { spinnerFilter.setSelection(0) }
-
-        // Add Subject Navigation
+        // --- Form Controls ---
         btnAddSubject.setOnClickListener {
-            editingIndex = -1
-            tvFormTitle.text = "Add Subject"
+            editingSubjectId = null
+            selectedPdfUri = null
+            etSubjectName.setText("")
+            etSubjectCode.setText("")
+            findViewById<TextView>(R.id.tv_upload_status).text = "Click to upload syllabus"
+            findViewById<ImageView>(R.id.iv_upload_icon).setImageResource(R.drawable.ic_upload)
+            
             tvTopTitle.text = "Add Subject"
             dashboardContent.visibility = View.GONE
             btnAddSubject.visibility = View.GONE
             addSubjectForm.visibility = View.VISIBLE
             btnMenu.visibility = View.GONE
             btnAddBack.visibility = View.VISIBLE
-            etSubjectName.text.clear()
-            etSubjectCode.text.clear()
-            selectedPdfName = null
-            selectedPdfUri = null
-            findViewById<TextView>(R.id.tv_upload_status).text = getString(R.string.click_to_upload)
-            findViewById<ImageView>(R.id.iv_upload_icon).setImageResource(R.drawable.ic_upload)
         }
 
         layoutUpload.setOnClickListener {
-            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            pickPdfLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "application/pdf"
                 addCategory(Intent.CATEGORY_OPENABLE)
-            }
-            pickPdfLauncher.launch(intent)
+            })
         }
 
         btnAddBack.setOnClickListener { goBackToDashboard() }
@@ -167,40 +140,62 @@ class DashboardActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_save).setOnClickListener {
             val name = etSubjectName.text.toString().trim()
             val code = etSubjectCode.text.toString().trim()
-
-            if (name.isEmpty() || code.isEmpty() || selectedPdfName == null) {
-                Toast.makeText(this, "All fields are mandatory", Toast.LENGTH_SHORT).show()
+            if (name.isEmpty() || code.isEmpty() || selectedPdfUri == null) {
+                Toast.makeText(this, "Fields mandatory", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            saveSubject(name, code)
+        }
+        val etSearchFilter = findViewById<EditText>(R.id.et_search_filter)
+        etSearchFilter.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s.toString().trim().lowercase()
+                val filteredList = if (query.isEmpty()) allSubjects else allSubjects.filter { 
+                    it.name.lowercase().contains(query) || 
+                    it.code.lowercase().contains(query) ||
+                    (it.syllabusFile?.lowercase()?.contains(query) == true)
+                }
+                updateList(filteredList)
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
-            // Prepare Request Body
-            val namePart = name.toRequestBody("text/plain".toMediaTypeOrNull())
-            val codePart = code.toRequestBody("text/plain".toMediaTypeOrNull())
-            
-            val file = getFileFromUri(selectedPdfUri!!)
-            if (file != null) {
-                val reqFile = file.asRequestBody("application/pdf".toMediaTypeOrNull())
-                val body = MultipartBody.Part.createFormData("syllabus", file.name, reqFile)
+        fetchSubjects()
+    }
 
-                RetrofitClient.apiService.addSubject(namePart, codePart, body).enqueue(object : Callback<Subject> {
-                    override fun onResponse(call: Call<Subject>, response: Response<Subject>) {
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@DashboardActivity, "Subject Added!", Toast.LENGTH_SHORT).show()
-                            fetchSubjects()
-                            goBackToDashboard()
-                        } else {
-                            Toast.makeText(this@DashboardActivity, "Failed: ${response.message()}", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    override fun onFailure(call: Call<Subject>, t: Throwable) {
-                        Toast.makeText(this@DashboardActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
-                    }
-                })
-            } else {
-                 Toast.makeText(this, "File error", Toast.LENGTH_SHORT).show()
+    private fun saveSubject(name: String, code: String) {
+        val namePart = name.toRequestBody("text/plain".toMediaTypeOrNull())
+        val codePart = code.toRequestBody("text/plain".toMediaTypeOrNull())
+        
+        val filePart = selectedPdfUri?.let { uri ->
+            getFileFromUri(uri)?.let { file ->
+                MultipartBody.Part.createFormData("syllabus", file.name, file.asRequestBody("application/pdf".toMediaTypeOrNull()))
             }
         }
-        fetchSubjects()
+
+        val call = if (editingSubjectId != null) {
+            RetrofitClient.apiService.editSubject(editingSubjectId!!, namePart, codePart, filePart)
+        } else {
+            if (filePart == null) {
+                Toast.makeText(this, "Select PDF", Toast.LENGTH_SHORT).show()
+                return
+            }
+            RetrofitClient.apiService.addSubject(namePart, codePart, filePart)
+        }
+
+        call.enqueue(object : Callback<Subject> {
+            override fun onResponse(call: Call<Subject>, response: Response<Subject>) {
+                if (response.isSuccessful) {
+                    Toast.makeText(this@DashboardActivity, if (editingSubjectId != null) "Updated!" else "Added!", Toast.LENGTH_SHORT).show()
+                    fetchSubjects()
+                    goBackToDashboard()
+                }
+            }
+            override fun onFailure(call: Call<Subject>, t: Throwable) {
+                Toast.makeText(this@DashboardActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
 
     private fun navigateToAssignment() {
@@ -221,17 +216,20 @@ class DashboardActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
-    private fun navigateToProfile() {
-        startActivity(Intent(this, AdminProfileActivity::class.java))
-    }
-
     private fun goBackToDashboard() {
+        editingSubjectId = null
+        selectedPdfUri = null
+        findViewById<EditText>(R.id.et_subject_name).setText("")
+        findViewById<EditText>(R.id.et_subject_code).setText("")
+        findViewById<TextView>(R.id.tv_upload_status).text = "Click to upload syllabus"
+        findViewById<ImageView>(R.id.iv_upload_icon).setImageResource(R.drawable.ic_upload)
+        
         findViewById<View>(R.id.dashboard_content).visibility = View.VISIBLE
         findViewById<View>(R.id.btn_add_subject).visibility = View.VISIBLE
         findViewById<View>(R.id.add_subject_form).visibility = View.GONE
         findViewById<View>(R.id.btn_menu).visibility = View.VISIBLE
         findViewById<View>(R.id.btn_add_back).visibility = View.GONE
-        findViewById<TextView>(R.id.tv_top_title).text = getString(R.string.admin_dashboard)
+        findViewById<TextView>(R.id.tv_top_title).text = "Admin Dashboard"
     }
 
     private fun getFileName(uri: Uri): String? {
@@ -244,28 +242,15 @@ class DashboardActivity : AppCompatActivity() {
                 }
             }
         }
-        if (result == null) {
-            result = uri.path
-            val cut = result?.lastIndexOf('/') ?: -1
-            if (cut != -1) result = result?.substring(cut + 1)
-        }
-        return result
+        return result ?: uri.path?.substringAfterLast('/')
     }
 
     private fun getFileFromUri(uri: Uri): File? {
-        val contentResolver = applicationContext.contentResolver
-        val tempFile = File(applicationContext.cacheDir, getFileName(uri) ?: "temp.pdf")
-        try {
-            contentResolver.openInputStream(uri)?.use { inputStream ->
-                tempFile.outputStream().use { outputStream ->
-                    inputStream.copyTo(outputStream)
-                }
-            }
-            return tempFile
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        return null
+        return try {
+            val file = File(cacheDir, getFileName(uri) ?: "temp.pdf")
+            contentResolver.openInputStream(uri)?.use { it.copyTo(file.outputStream()) }
+            file
+        } catch (e: Exception) { null }
     }
 
     private fun fetchSubjects() {
@@ -277,9 +262,7 @@ class DashboardActivity : AppCompatActivity() {
                     updateList(allSubjects)
                 }
             }
-            override fun onFailure(call: Call<List<Subject>>, t: Throwable) {
-                Toast.makeText(this@DashboardActivity, "Failed to load subjects", Toast.LENGTH_SHORT).show()
-            }
+            override fun onFailure(call: Call<List<Subject>>, t: Throwable) {}
         })
     }
 
@@ -287,48 +270,35 @@ class DashboardActivity : AppCompatActivity() {
         val container = findViewById<LinearLayout>(R.id.subjects_container)
         container.removeAllViews()
         subjects.reversed().forEach { subject ->
-            val actualIndex = allSubjects.indexOf(subject)
             val row = LayoutInflater.from(this).inflate(R.layout.item_subject_row, container, false)
             row.findViewById<TextView>(R.id.tv_row_name).text = subject.name
             row.findViewById<TextView>(R.id.tv_row_code).text = subject.code
             row.findViewById<TextView>(R.id.tv_row_pdf).text = subject.syllabusFile
             
-            // View PDF Action
-            row.findViewById<ImageView>(R.id.iv_view_row).setOnClickListener {
-                if (!subject.syllabusFile.isNullOrEmpty()) {
-                    val pdfUrl = "${RetrofitClient.BASE_URL}uploads/syllabus_pdfs/${subject.syllabusFile}"
-                    val intent = Intent(Intent.ACTION_VIEW)
-                    intent.data = Uri.parse(pdfUrl)
-                    try {
-                        startActivity(intent)
-                    } catch (e: Exception) {
-                        Toast.makeText(this, "No Browser/PDF Viewer found", Toast.LENGTH_SHORT).show()
-                    }
-                }
+            row.findViewById<ImageView>(R.id.iv_edit_row).setOnClickListener {
+                editingSubjectId = subject.id
+                findViewById<TextView>(R.id.tv_top_title).text = "Edit Subject"
+                findViewById<EditText>(R.id.et_subject_name).setText(subject.name)
+                findViewById<EditText>(R.id.et_subject_code).setText(subject.code)
+                findViewById<TextView>(R.id.tv_upload_status).text = subject.syllabusFile ?: "Click to upload syllabus"
+                
+                findViewById<View>(R.id.dashboard_content).visibility = View.GONE
+                findViewById<View>(R.id.btn_add_subject).visibility = View.GONE
+                findViewById<View>(R.id.add_subject_form).visibility = View.VISIBLE
+                findViewById<View>(R.id.btn_menu).visibility = View.GONE
+                findViewById<View>(R.id.btn_add_back).visibility = View.VISIBLE
             }
 
-            row.findViewById<ImageView>(R.id.iv_edit_row).visibility = View.GONE 
-
+            row.findViewById<ImageView>(R.id.iv_view_row).setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${RetrofitClient.BASE_URL}uploads/syllabus/${subject.syllabusFile}")))
+            }
             row.findViewById<ImageView>(R.id.iv_delete_row).setOnClickListener {
-                val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_delete_confirmation, null)
-                val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar).setView(dialogView).create()
-                dialogView.findViewById<TextView>(R.id.tv_delete_message).text = "Are you sure you want to delete \"${subject.name}\"? This action cannot be undone."
-                dialogView.findViewById<Button>(R.id.btn_cancel_delete).setOnClickListener { dialog.dismiss() }
-                dialogView.findViewById<Button>(R.id.btn_confirm_delete).setOnClickListener {
-                    RetrofitClient.apiService.deleteSubject(subject.id.toInt()).enqueue(object : Callback<Void> {
-                         override fun onResponse(call: Call<Void>, response: Response<Void>) {
-                             if (response.isSuccessful) {
-                                 Toast.makeText(this@DashboardActivity, "Deleted", Toast.LENGTH_SHORT).show()
-                                 fetchSubjects()
-                                 dialog.dismiss()
-                             }
-                         }
-                         override fun onFailure(call: Call<Void>, t: Throwable) {
-                              Toast.makeText(this@DashboardActivity, "Error deleting", Toast.LENGTH_SHORT).show()
-                         }
-                    })
-                }
-                dialog.show()
+                RetrofitClient.apiService.deleteSubject(subject.id).enqueue(object : Callback<Void> {
+                    override fun onResponse(call: Call<Void>, response: Response<Void>) {
+                        if (response.isSuccessful) fetchSubjects()
+                    }
+                    override fun onFailure(call: Call<Void>, t: Throwable) {}
+                })
             }
             container.addView(row)
         }

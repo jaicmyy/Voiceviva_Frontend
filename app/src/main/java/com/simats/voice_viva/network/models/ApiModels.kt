@@ -63,3 +63,12 @@ data class QuestionItem(
 data class AnswerResponse(
     val status: String
 )
+
+data class ReportResponse(
+    @SerializedName("id") val id: Int,
+    @SerializedName("student_name") val studentName: String?,
+    @SerializedName("registration_number") val registrationNumber: String,
+    @SerializedName("subject_name") val subjectName: String,
+    @SerializedName("score") val score: Int,
+    @SerializedName("created_at") val createdAt: String
+)

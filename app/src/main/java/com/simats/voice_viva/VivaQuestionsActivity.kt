@@ -40,6 +40,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var progressBar: ProgressBar
     private lateinit var ttsContainer: LinearLayout
     private lateinit var sttContainer: LinearLayout
+    private lateinit var paletteContainer: LinearLayout
     
     private val ttsAnimators = mutableListOf<ValueAnimator>()
     private val sttAnimators = mutableListOf<ValueAnimator>()
@@ -55,12 +56,21 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var mediaRecorder: MediaRecorder? = null
     private var audioFile: File? = null
     private var isRecording = false
+    
+    // Question palette tracking
+    private val answeredQuestions = mutableSetOf<Int>()
+    private val paletteButtons = mutableListOf<TextView>()
 
     private val BASE_BAR_HEIGHT = 30
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_viva_questions)
+
+        // Check Permissions
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 101)
+        }
 
         // Initialize Views
         tvTimer = findViewById(R.id.tv_timer)
@@ -71,6 +81,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         progressBar = findViewById(R.id.progress_exam)
         ttsContainer = findViewById(R.id.layout_tts_visualizer)
         sttContainer = findViewById(R.id.layout_stt_visualizer)
+        paletteContainer = findViewById(R.id.layout_question_palette)
 
         // Initialize TTS
         tts = TextToSpeech(this, this)
@@ -91,32 +102,33 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             finish()
         }
 
-        // 1. Fetch data from backend
-        fetchVivaContent()
+        // Use data passed from previous activities
+        val subId = intent.getIntExtra("SUBJECT_ID", -1)
+        val subName = intent.getStringExtra("SUBJECT_NAME") ?: "Subject"
+
+        if (subId != -1) {
+            tvSubject.text = subName
+            startSession(subId)
+        } else {
+            Toast.makeText(this, "Session Error: Subject ID missing", Toast.LENGTH_SHORT).show()
+            finish()
+        }
     }
 
-    private fun fetchVivaContent() {
-        // Fetch assigned subject first
-        RetrofitClient.apiService.getAssignedSubject().enqueue(object : Callback<AssignedSubjectResponse> {
-            override fun onResponse(call: Call<AssignedSubjectResponse>, response: Response<AssignedSubjectResponse>) {
-                if (response.isSuccessful && response.body() != null) {
-                    val data = response.body()!!
-                    tvSubject.text = data.subjectName
-                    
-                    // 2. Start Viva Session
-                    startSession(data.subjectId)
-                } else {
-                    Toast.makeText(this@VivaQuestionsActivity, "Failed to load subject", Toast.LENGTH_SHORT).show()
-                }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101) {
+            if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                // Permission granted
+            } else {
+                Toast.makeText(this, "Microphone permission is required for Viva", Toast.LENGTH_LONG).show()
+                finish()
             }
-            override fun onFailure(call: Call<AssignedSubjectResponse>, t: Throwable) {
-                Toast.makeText(this@VivaQuestionsActivity, "Connection Error", Toast.LENGTH_SHORT).show()
-            }
-        })
+        }
     }
 
     private fun startSession(subjectId: Int) {
-        RetrofitClient.apiService.startViva(StartVivaRequest(subjectId)).enqueue(object : Callback<VivaSessionResponse> {
+        RetrofitClient.getService(this).startViva(StartVivaRequest(subjectId)).enqueue(object : Callback<VivaSessionResponse> {
             override fun onResponse(call: Call<VivaSessionResponse>, response: Response<VivaSessionResponse>) {
                 if (response.isSuccessful && response.body() != null) {
                     val data = response.body()!!
@@ -126,11 +138,15 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     
                     // Initialize UI with session data
                     progressBar.max = data.totalQuestions
+                    setupQuestionPalette()
                     startTimer(data.durationMinutes * 60 * 1000L)
                     displayQuestion()
                 }
             }
-            override fun onFailure(call: Call<VivaSessionResponse>, t: Throwable) {}
+            override fun onFailure(call: Call<VivaSessionResponse>, t: Throwable) {
+                Toast.makeText(this@VivaQuestionsActivity, "Failed to start viva: ${t.message}", Toast.LENGTH_SHORT).show()
+                finish()
+            }
         })
     }
 
@@ -142,12 +158,33 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tvQuestionsLeft.text = "${questions.size - currentQuestionIndex} Questions Left"
             progressBar.progress = currentQuestionIndex + 1
             
-            // Trigger TTS for the current question
-            speakQuestion(q.text)
+            // Update palette
+            updatePaletteColors()
+            
+            // Only trigger TTS if not already answered (for manual re-recording)
+            if (!answeredQuestions.contains(q.id)) {
+                speakQuestion(q.text)
+            } else {
+                // For answered questions, show option to re-record
+                Toast.makeText(this, "Tap 'Next Question' to re-record or navigate to another question", Toast.LENGTH_SHORT).show()
+            }
         } else {
-            Toast.makeText(this, "Viva Complete!", Toast.LENGTH_LONG).show()
-            finish()
+            completeViva()
         }
+    }
+
+    private fun completeViva() {
+        Toast.makeText(this, "Completing Viva...", Toast.LENGTH_SHORT).show()
+        RetrofitClient.getService(this).submitViva(sessionId).enqueue(object : Callback<Void> {
+            override fun onResponse(call: Call<Void>, response: Response<Void>) {
+                Toast.makeText(this@VivaQuestionsActivity, "Viva Complete! Report Generated.", Toast.LENGTH_LONG).show()
+                finish()
+            }
+            override fun onFailure(call: Call<Void>, t: Throwable) {
+                Toast.makeText(this@VivaQuestionsActivity, "Finished. Report will be available soon.", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        })
     }
 
     private fun nextQuestion() {
@@ -222,15 +259,21 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun uploadAnswer() {
         val file = audioFile ?: return
-        val qId = questions[currentQuestionIndex].id.toString().toRequestBody("text/plain".toMediaTypeOrNull())
+        val currentQuestion = questions[currentQuestionIndex]
+        val qId = currentQuestion.id.toString().toRequestBody("text/plain".toMediaTypeOrNull())
         val body = file.asRequestBody("audio/3gp".toMediaTypeOrNull())
         val part = MultipartBody.Part.createFormData("audio", file.name, body)
 
         RetrofitClient.apiService.submitAnswer(sessionId, qId, part).enqueue(object : Callback<com.simats.voice_viva.network.models.AnswerResponse> {
             override fun onResponse(call: Call<com.simats.voice_viva.network.models.AnswerResponse>, response: Response<com.simats.voice_viva.network.models.AnswerResponse>) {
+                // Mark question as answered
+                answeredQuestions.add(currentQuestion.id)
+                updatePaletteColors()
+                Toast.makeText(this@VivaQuestionsActivity, "Answer saved!", Toast.LENGTH_SHORT).show()
                 nextQuestion()
             }
             override fun onFailure(call: Call<com.simats.voice_viva.network.models.AnswerResponse>, t: Throwable) {
+                Toast.makeText(this@VivaQuestionsActivity, "Failed to save answer: ${t.message}", Toast.LENGTH_SHORT).show()
                 nextQuestion()
             }
         })
@@ -284,6 +327,69 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             override fun onFinish() { tvTimer.text = "00:00" }
         }.start()
+    }
+
+    private fun setupQuestionPalette() {
+        paletteContainer.removeAllViews()
+        paletteButtons.clear()
+        
+        questions.forEachIndexed { index, question ->
+            val button = TextView(this).apply {
+                text = "${index + 1}"
+                textSize = 14f
+                gravity = android.view.Gravity.CENTER
+                setPadding(0, 0, 0, 0)
+                
+                val size = (40 * resources.displayMetrics.density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (8 * resources.displayMetrics.density).toInt()
+                }
+                
+                // Set initial background (not answered)
+                setBackgroundResource(R.drawable.mic_bg)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF9E9E9E.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
+                
+                // Click listener for navigation
+                setOnClickListener {
+                    if (isRecording) {
+                        Toast.makeText(this@VivaQuestionsActivity, "Please stop recording first", Toast.LENGTH_SHORT).show()
+                    } else {
+                        currentQuestionIndex = index
+                        displayQuestion()
+                    }
+                }
+            }
+            
+            paletteButtons.add(button)
+            paletteContainer.addView(button)
+        }
+        
+        updatePaletteColors()
+    }
+    
+    private fun updatePaletteColors() {
+        paletteButtons.forEachIndexed { index, button ->
+            val questionId = questions[index].id
+            
+            when {
+                index == currentQuestionIndex -> {
+                    // Current question - Blue
+                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF2962FF.toInt())
+                    button.setTextColor(0xFFFFFFFF.toInt())
+                }
+                answeredQuestions.contains(questionId) -> {
+                    // Answered - Green
+                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF1DB99F.toInt())
+                    button.setTextColor(0xFFFFFFFF.toInt())
+                }
+                else -> {
+                    // Not answered - Gray
+                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF9E9E9E.toInt())
+                    button.setTextColor(0xFFFFFFFF.toInt())
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

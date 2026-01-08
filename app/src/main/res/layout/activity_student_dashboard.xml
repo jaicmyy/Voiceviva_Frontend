@@ -77,7 +77,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="Welcome, CS2021001"
                 android:textColor="#1A237E"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -148,7 +147,6 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Data Structures"
                             android:textColor="#1A237E"
                             android:textSize="18sp"
                             android:textStyle="bold" />

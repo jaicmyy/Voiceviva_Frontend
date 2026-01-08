@@ -86,14 +86,18 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <Spinner
-                    android:id="@+id/spinner_filter"
+                <EditText
+                    android:id="@+id/et_search_filter"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="24dp"
                     android:background="@drawable/bg_home_card"
+                    android:hint="Search Subjects..."
                     android:paddingStart="20dp"
-                    android:paddingEnd="20dp" />
+                    android:paddingEnd="20dp"
+                    android:drawableStart="@drawable/ic_search"
+                    android:drawablePadding="12dp"
+                    android:singleLine="true" />
 
                 <LinearLayout
                     android:id="@+id/table_header"

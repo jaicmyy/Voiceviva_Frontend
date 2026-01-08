@@ -135,7 +135,7 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- Difficulty Configuration Card -->
+            <!-- Marks Distribution Card -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -152,131 +152,187 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Difficulty Level Configuration"
+                        android:text="Marks Distribution"
                         android:textColor="#212121"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
-                        android:text="Select Difficulty Level *"
-                        android:textColor="#212121"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <Spinner
-                        android:id="@+id/spinner_difficulty"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_edittext" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Dynamic Level Settings Section -->
-            <LinearLayout
-                android:id="@+id/layout_level_settings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/tv_level_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:text="Easy Level Configuration"
-                    android:textColor="#212121"
-                    android:textStyle="bold" />
-
-                <androidx.cardview.widget.CardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp">
-
+                    <!-- Easy Marks -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+                        
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Marks *"
-                                    android:textColor="#212121"
-                                    android:textSize="12sp"
-                                    android:textStyle="bold" />
-
-                                <EditText
-                                    android:id="@+id/et_marks_per_q"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="48dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="@drawable/bg_edittext"
-                                    android:inputType="number"
-                                    android:paddingStart="12dp"
-                                    android:text="4" />
-                            </LinearLayout>
-
-                            <View
-                                android:layout_width="16dp"
-                                android:layout_height="0dp" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Number of Questions\n(Auto-calculated)"
-                                    android:textColor="#212121"
-                                    android:textSize="10sp"
-                                    android:textStyle="bold" />
-
-                                <EditText
-                                    android:id="@+id/et_num_questions"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="48dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="@drawable/bg_edittext"
-                                    android:enabled="false"
-                                    android:paddingStart="12dp"
-                                    android:text="25" />
-                            </LinearLayout>
+                                android:text="Easy Marks (2 marks/q)"
+                                android:textColor="#212121"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            <EditText
+                                android:id="@+id/et_easy_marks"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:inputType="number"
+                                android:paddingStart="12dp"
+                                android:text="0" />
                         </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tv_info_box"
-                            android:layout_width="match_parent"
+                        
+                        <View android:layout_width="16dp" android:layout_height="0dp"/>
+                        
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:background="#E3F2FD"
-                            android:padding="12dp"
-                            android:text="Number of questions is automatically calculated by the system (2 marks per question)."
-                            android:textColor="#1976D2"
-                            android:textSize="11sp" />
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Questions"
+                                android:textColor="#757575"
+                                android:textSize="12sp" />
+                            <EditText
+                                android:id="@+id/et_easy_q_count"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:enabled="false"
+                                android:paddingStart="12dp"
+                                android:text="0" />
+                        </LinearLayout>
                     </LinearLayout>
-                </androidx.cardview.widget.CardView>
-            </LinearLayout>
+
+                    <!-- Medium Marks -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+                        
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Medium Marks (5 marks/q)"
+                                android:textColor="#212121"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            <EditText
+                                android:id="@+id/et_medium_marks"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:inputType="number"
+                                android:paddingStart="12dp"
+                                android:text="0" />
+                        </LinearLayout>
+                        
+                        <View android:layout_width="16dp" android:layout_height="0dp"/>
+                        
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Questions"
+                                android:textColor="#757575"
+                                android:textSize="12sp" />
+                            <EditText
+                                android:id="@+id/et_medium_q_count"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:enabled="false"
+                                android:paddingStart="12dp"
+                                android:text="0" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Hard Marks -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+                        
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Hard Marks (10 marks/q)"
+                                android:textColor="#212121"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            <EditText
+                                android:id="@+id/et_hard_marks"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:inputType="number"
+                                android:paddingStart="12dp"
+                                android:text="0" />
+                        </LinearLayout>
+                        
+                        <View android:layout_width="16dp" android:layout_height="0dp"/>
+                        
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Questions"
+                                android:textColor="#757575"
+                                android:textSize="12sp" />
+                            <EditText
+                                android:id="@+id/et_hard_q_count"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_edittext"
+                                android:enabled="false"
+                                android:paddingStart="12dp"
+                                android:text="0" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_distribution_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Error: Sum of marks must equal Total Marks"
+                        android:textColor="#D32F2F"
+                        android:textSize="12sp"
+                        android:visibility="gone"/>
+
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
             <!-- Summary Card -->
             <TextView

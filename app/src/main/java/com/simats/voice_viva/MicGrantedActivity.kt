@@ -51,6 +51,8 @@ class MicGrantedActivity : AppCompatActivity() {
 
         btnContinue.setOnClickListener {
             val intent = Intent(this, VivaQuestionsActivity::class.java)
+            intent.putExtra("SUBJECT_ID", getIntent().getIntExtra("SUBJECT_ID", -1))
+            intent.putExtra("SUBJECT_NAME", getIntent().getStringExtra("SUBJECT_NAME"))
             startActivity(intent)
         }
     }

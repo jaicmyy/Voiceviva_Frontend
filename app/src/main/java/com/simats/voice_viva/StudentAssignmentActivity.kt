@@ -17,6 +17,8 @@ import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import com.simats.voice_viva.network.RetrofitClient
+import android.view.View
+import android.widget.AdapterView
 import com.simats.voice_viva.network.models.StudentAssignment
 import com.simats.voice_viva.network.models.Subject
 import com.simats.voice_viva.network.models.AssignStudentRequest
@@ -52,12 +54,13 @@ class StudentAssignmentActivity : AppCompatActivity() {
         stuAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spinnerFilterStu.adapter = stuAdapter
 
+        setupFilters()
         fetchSubjects(subjectOptions, subAdapter)
         fetchAssignments(stuOptions, stuAdapter)
 
         btnAssign.setOnClickListener {
             val reg = etReg.text.toString().trim()
-            val subName = spinnerAssignSub.selectedItem.toString()
+            val subName = spinnerAssignSub.selectedItem?.toString() ?: ""
 
             val selectedSubject = allSubjects.find { it.name == subName }
 
@@ -67,7 +70,7 @@ class StudentAssignmentActivity : AppCompatActivity() {
                 val password = "STU" + (1000..9999).random().toString() + "X" + (10..99).random().toString()
                 
                 val req = AssignStudentRequest(reg, selectedSubject.id, password)
-                RetrofitClient.apiService.assignStudent(req).enqueue(object : Callback<Void> {
+                RetrofitClient.getService(this).assignStudent(req).enqueue(object : Callback<Void> {
                     override fun onResponse(call: Call<Void>, response: Response<Void>) {
                         if (response.isSuccessful) {
                             Toast.makeText(this@StudentAssignmentActivity, "Student Assigned!", Toast.LENGTH_SHORT).show()
@@ -111,7 +114,7 @@ class StudentAssignmentActivity : AppCompatActivity() {
     }
 
     private fun fetchSubjects(options: MutableList<String>, adapter: ArrayAdapter<String>) {
-        RetrofitClient.apiService.getSubjects().enqueue(object : Callback<List<Subject>> {
+        RetrofitClient.getService(this).getSubjects().enqueue(object : Callback<List<Subject>> {
             override fun onResponse(call: Call<List<Subject>>, response: Response<List<Subject>>) {
                 if (response.isSuccessful) {
                     allSubjects.clear()
@@ -119,7 +122,7 @@ class StudentAssignmentActivity : AppCompatActivity() {
                         allSubjects.addAll(it)
                         options.clear()
                         options.add("All Subjects")
-                        options.addAll(it.map { s -> s.name })
+                        options.addAll(it.map { s -> s.name }.sorted())
                         adapter.notifyDataSetChanged()
                     }
                 }
@@ -129,7 +132,7 @@ class StudentAssignmentActivity : AppCompatActivity() {
     }
 
     private fun fetchAssignments(stuOptions: MutableList<String>, stuAdapter: ArrayAdapter<String>) {
-        RetrofitClient.apiService.getStudentAssignments().enqueue(object : Callback<List<StudentAssignment>> {
+        RetrofitClient.getService(this).getStudentAssignments().enqueue(object : Callback<List<StudentAssignment>> {
              override fun onResponse(call: Call<List<StudentAssignment>>, response: Response<List<StudentAssignment>>) {
                  if (response.isSuccessful) {
                      assignments.clear()
@@ -137,16 +140,51 @@ class StudentAssignmentActivity : AppCompatActivity() {
                          assignments.addAll(it)
                          stuOptions.clear()
                          stuOptions.add("All Students")
-                         stuOptions.addAll(assignments.map { a -> a.registrationNumber }.distinct())
+                         stuOptions.addAll(assignments.map { a -> a.registrationNumber }.distinct().sorted())
                          stuAdapter.notifyDataSetChanged()
                      }
-                     updateList(assignments)
+                     applyFilters()
                  }
              }
              override fun onFailure(call: Call<List<StudentAssignment>>, t: Throwable) {
                  Toast.makeText(this@StudentAssignmentActivity, "Failed to fetch assignments", Toast.LENGTH_SHORT).show()
              }
         })
+    }
+
+    private fun setupFilters() {
+        val spinnerFilterSub = findViewById<Spinner>(R.id.spinner_filter_subject)
+        val spinnerFilterStu = findViewById<Spinner>(R.id.spinner_filter_student)
+
+        val listener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                applyFilters()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        spinnerFilterSub.onItemSelectedListener = listener
+        spinnerFilterStu.onItemSelectedListener = listener
+    }
+
+    private fun applyFilters() {
+        val spinnerFilterSub = findViewById<Spinner>(R.id.spinner_filter_subject)
+        val spinnerFilterStu = findViewById<Spinner>(R.id.spinner_filter_student)
+
+        val selectedSub = spinnerFilterSub.selectedItem?.toString() ?: "All Subjects"
+        val selectedStu = spinnerFilterStu.selectedItem?.toString() ?: "All Students"
+
+        var filtered = assignments.toList()
+
+        if (selectedSub != "All Subjects") {
+            filtered = filtered.filter { it.subjectName == selectedSub }
+        }
+
+        if (selectedStu != "All Students") {
+            filtered = filtered.filter { it.registrationNumber == selectedStu }
+        }
+
+        updateList(filtered)
     }
 
     private fun updateList(list: List<StudentAssignment>) {

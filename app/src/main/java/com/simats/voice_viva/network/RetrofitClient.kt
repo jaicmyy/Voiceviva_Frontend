@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
     // IMPORTANT: Ensure this matches your computer's IP address
-    const val BASE_URL = "http://10.118.154.72:5000/" 
+    const val BASE_URL = "http://10.65.87.73:5000/"
 
     private fun getClient(context: Context? = null): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {

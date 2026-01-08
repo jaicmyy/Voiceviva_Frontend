@@ -7,6 +7,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.simats.voice_viva.network.RetrofitClient
+import com.simats.voice_viva.network.SessionManager
 import com.simats.voice_viva.network.models.LoginRequest
 import com.simats.voice_viva.network.models.LoginResponse
 import org.json.JSONObject
@@ -39,6 +40,9 @@ class LoginActivity : AppCompatActivity() {
                     if (response.isSuccessful) {
                         val loginResponse = response.body()
                         val role = loginResponse?.role ?: ""
+
+                        val sessionManager = SessionManager(this@LoginActivity)
+                        sessionManager.saveRegId(regNo)
 
                         if (role == "admin") {
                             Toast.makeText(this@LoginActivity, "Admin Login Successful", Toast.LENGTH_SHORT).show()
