@@ -71,10 +71,13 @@ class ReportsActivity : AppCompatActivity() {
                         updateFilterOptions()
                     }
                     applyFilters()
+                } else {
+                    val code = response.code()
+                    Toast.makeText(this@ReportsActivity, "Server Error $code", Toast.LENGTH_SHORT).show()
                 }
             }
             override fun onFailure(call: Call<List<ReportResponse>>, t: Throwable) {
-                Toast.makeText(this@ReportsActivity, "Failed to load reports", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ReportsActivity, "Error: ${t.message}", Toast.LENGTH_LONG).show()
             }
         })
     }
@@ -131,13 +134,12 @@ class ReportsActivity : AppCompatActivity() {
             val row = LayoutInflater.from(this).inflate(R.layout.item_report_row, container, false)
             row.findViewById<TextView>(R.id.tv_report_reg).text = report.registrationNumber
             row.findViewById<TextView>(R.id.tv_report_subject).text = report.subjectName
-            row.findViewById<TextView>(R.id.tv_report_score).text = report.score.toString()
+            row.findViewById<TextView>(R.id.tv_report_score).text = report.score.toInt().toString()
             row.findViewById<TextView>(R.id.tv_report_date).text = report.createdAt.split(" ")[0]
 
             row.findViewById<Button>(R.id.btn_view_report).setOnClickListener { showDetailDialog(report) }
             row.findViewById<Button>(R.id.btn_download_row).setOnClickListener { 
-                Toast.makeText(this, "Downloading report for ${report.registrationNumber}...", Toast.LENGTH_SHORT).show()
-                // Implementation for PDF download can be added here
+                downloadReport(report.id, "Report_${report.registrationNumber}_${report.subjectName}.pdf")
             }
 
             container.addView(row)
@@ -149,12 +151,97 @@ class ReportsActivity : AppCompatActivity() {
         val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar).setView(dialogView).create()
         
         dialogView.findViewById<TextView>(R.id.tv_dialog_reg).text = report.registrationNumber
-        dialogView.findViewById<TextView>(R.id.tv_dialog_marks).text = report.score.toString()
-        dialogView.findViewById<TextView>(R.id.tv_dialog_percent).text = "${report.score}%" // Placeholder calculation
+        
+        // Detailed Scores
+        dialogView.findViewById<TextView>(R.id.tv_dialog_marks).text = report.score.toInt().toString()
+        dialogView.findViewById<TextView>(R.id.tv_dialog_q).text = report.totalQuestions.toString()
+        dialogView.findViewById<TextView>(R.id.tv_dialog_total).text = report.maxScore.toInt().toString()
+        dialogView.findViewById<TextView>(R.id.tv_dialog_percent).text = "${report.percentage}%"
         
         dialogView.findViewById<ImageView>(R.id.btn_close_dialog).setOnClickListener { dialog.dismiss() }
         dialogView.findViewById<Button>(R.id.btn_close_report).setOnClickListener { dialog.dismiss() }
         
         dialog.show()
+    }
+
+    private fun downloadReport(sessionId: Int, fileName: String) {
+        Toast.makeText(this, "Downloading $fileName...", Toast.LENGTH_SHORT).show()
+
+        RetrofitClient.getService(this).downloadReport(sessionId).enqueue(object : Callback<okhttp3.ResponseBody> {
+            override fun onResponse(call: Call<okhttp3.ResponseBody>, response: Response<okhttp3.ResponseBody>) {
+                if (response.isSuccessful) {
+                    response.body()?.let { body ->
+                        val savedUri = saveFileToDownloads(body, fileName)
+                        if (savedUri != null) {
+                            Toast.makeText(this@ReportsActivity, "Saved: $fileName", Toast.LENGTH_LONG).show()
+                            // Auto-open the file
+                            openFile(savedUri)
+                        } else {
+                            // If MediaStore failed (e.g. filename collision), try a fallback name
+                            Toast.makeText(this@ReportsActivity, "Failed to save. Retrying...", Toast.LENGTH_SHORT).show()
+                            val fallbackName = "Report_${sessionId}_${System.currentTimeMillis()}.pdf"
+                            val retryUri = saveFileToDownloads(body, fallbackName)
+                             if (retryUri != null) {
+                                openFile(retryUri)
+                            } else {
+                                Toast.makeText(this@ReportsActivity, "Could not save file.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    } ?: run {
+                        Toast.makeText(this@ReportsActivity, "Server returned empty file", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this@ReportsActivity, "Download Failed. Server Code: ${response.code()}", Toast.LENGTH_LONG).show()
+                }
+            }
+            override fun onFailure(call: Call<okhttp3.ResponseBody>, t: Throwable) {
+                Toast.makeText(this@ReportsActivity, "Network Error: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    private fun saveFileToDownloads(body: okhttp3.ResponseBody, fileName: String): android.net.Uri? {
+        val resolver = contentResolver
+        val contentValues = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+
+        val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+
+        return if (uri != null) {
+            try {
+                resolver.openOutputStream(uri)?.use { outputStream ->
+                    body.byteStream().use { inputStream ->
+                        inputStream.copyTo(outputStream)
+                    }
+                }
+                
+                contentValues.clear()
+                contentValues.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(uri, contentValues, null, null)
+                
+                uri
+            } catch (e: java.io.IOException) {
+                e.printStackTrace()
+                resolver.delete(uri, null, null)
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    private fun openFile(uri: android.net.Uri) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW)
+            intent.setDataAndType(uri, "application/pdf")
+            intent.flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NO_HISTORY
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "No PDF Viewer found on device", Toast.LENGTH_LONG).show()
+        }
     }
 }

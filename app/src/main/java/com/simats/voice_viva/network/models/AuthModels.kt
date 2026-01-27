@@ -11,5 +11,6 @@ data class LoginResponse(
     @SerializedName("message") val message: String?,
     @SerializedName("error") val error: String?,
     @SerializedName("role") val role: String?,
-    @SerializedName("reg_id") val regId: String?
+    @SerializedName("name") val name: String?,
+    @SerializedName("registration_number") val registrationNumber: String?
 )

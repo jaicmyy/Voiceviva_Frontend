@@ -8,6 +8,7 @@ class SessionManager(context: Context) {
 
     companion object {
         const val USER_REG_ID = "user_reg_id"
+        const val USER_NAME = "user_name"
     }
 
     fun saveRegId(regId: String) {
@@ -16,6 +17,14 @@ class SessionManager(context: Context) {
 
     fun getRegId(): String? {
         return prefs.getString(USER_REG_ID, null)
+    }
+
+    fun saveUserName(name: String) {
+        prefs.edit().putString(USER_NAME, name).apply()
+    }
+
+    fun getUserName(): String? {
+        return prefs.getString(USER_NAME, null)
     }
 
     fun logout() {

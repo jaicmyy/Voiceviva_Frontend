@@ -80,6 +80,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tv_admin_name"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Administrator"
@@ -88,6 +89,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_admin_id"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Admin ID: admin"
@@ -106,6 +108,7 @@
                         android:textStyle="bold" />
 
                     <EditText
+                        android:id="@+id/et_admin_name_display"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="8dp"

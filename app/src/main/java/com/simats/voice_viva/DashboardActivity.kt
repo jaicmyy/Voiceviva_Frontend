@@ -161,6 +161,25 @@ class DashboardActivity : AppCompatActivity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
 
+        // Handle Back Press
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val addSubjectForm = findViewById<View>(R.id.add_subject_form)
+                if (addSubjectForm.visibility == View.VISIBLE) {
+                    goBackToDashboard()
+                } else {
+                    android.app.AlertDialog.Builder(this@DashboardActivity)
+                        .setTitle("Exit")
+                        .setMessage("Are you sure you want to leave?")
+                        .setPositiveButton("Yes") { _, _ ->
+                            finish() // Finishes this activity, returning to the previous one (Get Started)
+                        }
+                        .setNegativeButton("No", null)
+                        .show()
+                }
+            }
+        })
+
         fetchSubjects()
     }
 

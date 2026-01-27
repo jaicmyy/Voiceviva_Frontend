@@ -14,87 +14,179 @@
         android:layout_margin="16dp"
         android:background="@drawable/bg_home_card"
         android:backgroundTint="#FFFFFF"
-        android:elevation="2dp"
+        android:elevation="0dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="12dp"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
-            android:id="@+id/btn_viva_menu"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="#F5F5F5"
-            android:padding="10dp"
-            android:src="@drawable/ic_menu"
-            app:tint="#1A237E" />
+
 
         <TextView
             android:id="@+id/tv_exam_subject"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:text="Data Structures"
-            android:textColor="#1A237E"
-            android:textSize="20sp"
+            android:text="Subject Name"
+            android:textColor="#212121"
+            android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Stats Row (Timer and Question Count) -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/layout_stats_row"
+    <!-- Time Remaining Card -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_timer_info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginEnd="16dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
         app:layout_constraintTop_toBottomOf="@id/top_nav">
 
-        <TextView
-            android:id="@+id/label_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Time Remaining"
-            android:textColor="#9E9E9E"
-            android:textSize="12sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
-            android:id="@+id/tv_timer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="29:56"
-            android:textColor="#212121"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/label_time" />
-
-        <TextView
-            android:id="@+id/tv_questions_left"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:text="10 Questions\nLeft"
-            android:textColor="#2962FF"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <ProgressBar
-            android:id="@+id/progress_exam"
-            style="@android:style/Widget.ProgressBar.Horizontal"
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="16dp"
-            android:progress="20"
-            android:progressDrawable="@drawable/ic_bolt"
-            app:layout_constraintTop_toBottomOf="@id/tv_timer" />
+            android:layout_height="wrap_content"
+            android:padding="16dp">
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            <ImageView
+                android:id="@+id/icon_timer"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_clock"
+                app:tint="#2962FF"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"/>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical"
+                app:layout_constraintStart_toEndOf="@id/icon_timer"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Time Remaining"
+                    android:textColor="#757575"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_timer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="24:57"
+                    android:textColor="#212121"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="end"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Submit enabled in"
+                    android:textColor="#757575"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_submit_enabled_info"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="16:57"
+                    android:textColor="#2962FF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- Progress Card -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_progress_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
+        app:layout_constraintTop_toBottomOf="@id/card_timer_info">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/tv_question_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Question 7 of 10"
+                android:textColor="#424242"
+                android:textSize="14sp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:id="@+id/tv_percent_complete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="70% Complete"
+                android:textColor="#424242"
+                android:textSize="12sp"
+                android:layout_marginEnd="12dp"
+                app:layout_constraintEnd_toStartOf="@id/btn_view_all_questions"
+                app:layout_constraintBaseline_toBaselineOf="@id/tv_question_progress"/>
+
+            <Button
+                android:id="@+id/btn_view_all_questions"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_home_card"
+                android:backgroundTint="#E3F2FD"
+                android:text="View All Questions"
+                android:textAllCaps="false"
+                android:textColor="#2962FF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:drawablePadding="4dp"
+                app:drawableStartCompat="@drawable/ic_menu"
+                app:drawableTint="#2962FF"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:backgroundTint="@null" />
+
+            <ProgressBar
+                android:id="@+id/progress_exam_new"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="12dp"
+                android:progress="70"
+                android:progressDrawable="@drawable/custom_progress_bg"
+                app:layout_constraintTop_toBottomOf="@id/btn_view_all_questions" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.cardview.widget.CardView>
 
     <!-- Question Palette -->
     <HorizontalScrollView
@@ -105,7 +197,8 @@
         android:layout_marginTop="12dp"
         android:layout_marginEnd="24dp"
         android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@id/layout_stats_row">
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/card_progress_info">
 
         <LinearLayout
             android:id="@+id/layout_question_palette"
@@ -225,7 +318,7 @@
         android:layout_marginStart="24dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="24dp"
-        app:cardBackgroundColor="#F1FEF9"
+        app:cardBackgroundColor="#E0F7FA"
         app:cardCornerRadius="20dp"
         app:cardElevation="0dp"
         app:layout_constraintTop_toBottomOf="@id/card_tts">
@@ -262,8 +355,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Waiting to record..."
-                    android:textColor="#757575"
-                    android:textSize="14sp" />
+                    android:textColor="#263238"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:id="@+id/layout_stt_visualizer"
@@ -276,6 +370,17 @@
                     <!-- Dynamic Bars -->
                 </LinearLayout>
             </LinearLayout>
+
+            <ImageView
+                android:id="@+id/btn_card_stop"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_stop_circle"
+                android:visibility="gone"
+                app:tint="#D32F2F" />
+
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
@@ -295,17 +400,50 @@
             android:id="@+id/btn_previous"
             android:layout_width="0dp"
             android:layout_height="56dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_home_card"
-            android:drawablePadding="12dp"
+            android:drawablePadding="8dp"
             android:gravity="center"
             android:text="Previous"
             android:textColor="#757575"
             android:textStyle="bold"
             app:drawableStartCompat="@drawable/ic_back"
             app:drawableTint="#757575"
-            android:paddingStart="20dp" />
+            android:paddingStart="12dp" />
+
+        <Button
+            android:id="@+id/btn_stop_recording"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.3"
+            android:background="@drawable/bg_home_card"
+            android:backgroundTint="#FFEBEE"
+            android:text="Stop Recording"
+            android:textAllCaps="false"
+            android:textColor="#D32F2F"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@null" />
+
+        <Button
+            android:id="@+id/btn_re_record"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="0dp"
+            android:layout_weight="1.3"
+            android:background="@drawable/bg_home_card"
+            android:backgroundTint="#1DB99F"
+            android:text="Re-record Answer"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/btn_next_question"

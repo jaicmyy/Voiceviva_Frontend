@@ -12,6 +12,9 @@ interface ApiService {
     @POST("api/auth/login")
     fun login(@Body request: LoginRequest): Call<LoginResponse>
 
+    @POST("api/admin/change-password")
+    fun changePassword(@Body request: ChangePasswordRequest): Call<MessageResponse>
+
     // Admin - Subjects
     @GET("api/admin/subjects")
     fun getSubjects(): Call<List<Subject>>

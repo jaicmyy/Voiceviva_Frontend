@@ -42,7 +42,8 @@ class LoginActivity : AppCompatActivity() {
                         val role = loginResponse?.role ?: ""
 
                         val sessionManager = SessionManager(this@LoginActivity)
-                        sessionManager.saveRegId(regNo)
+                        sessionManager.saveRegId(loginResponse?.registrationNumber ?: regNo)
+                        sessionManager.saveUserName(loginResponse?.name ?: regNo)
 
                         if (role == "admin") {
                             Toast.makeText(this@LoginActivity, "Admin Login Successful", Toast.LENGTH_SHORT).show()

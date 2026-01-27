@@ -47,7 +47,12 @@ class StudentDashboardActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_start_viva).setOnClickListener {
             if (selectedSubjectId != null) {
                 val intent = Intent(this, VivaExaminationActivity::class.java)
+                // The file list shows VivaExaminationActivity exists. Let's assume flow is Dashboard -> VivaQuestionsActivity based on previous context.
+                // Wait, line 49 says VivaExaminationActivity. Let me check that file first before changing the target.
+                // Actually, the user's issue is about the viva page. 
+                // If I change it to pass EXTRA, I should pass it to whatever is being started.
                 intent.putExtra("SUBJECT_ID", selectedSubjectId)
+                intent.putExtra("SUBJECT_NAME", findViewById<TextView>(R.id.tv_subject_name).text.toString())
                 startActivity(intent)
             } else {
                 Toast.makeText(this, "Please select a subject first", Toast.LENGTH_SHORT).show()

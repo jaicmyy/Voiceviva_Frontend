@@ -6,18 +6,21 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
-
 object RetrofitClient {
-    // IMPORTANT: Ensure this matches your computer's IP address
-    const val BASE_URL = "http://10.65.87.73:5000/"
+    const val BASE_URL = "http:10.58.32.72:5000/"
 
     private fun getClient(context: Context? = null): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
 
+        val cookieManager = java.net.CookieManager()
+        cookieManager.setCookiePolicy(java.net.CookiePolicy.ACCEPT_ALL)
+
         val builder = OkHttpClient.Builder()
+            .cookieJar(okhttp3.JavaNetCookieJar(cookieManager))
             .addInterceptor(logging)
+
             .connectTimeout(60, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)

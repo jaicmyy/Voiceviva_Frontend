@@ -69,6 +69,9 @@ data class ReportResponse(
     @SerializedName("student_name") val studentName: String?,
     @SerializedName("registration_number") val registrationNumber: String,
     @SerializedName("subject_name") val subjectName: String,
-    @SerializedName("score") val score: Int,
+    @SerializedName("score") val score: Double,
+    @SerializedName("max_score") val maxScore: Double,
+    @SerializedName("total_questions") val totalQuestions: Int,
+    @SerializedName("percentage") val percentage: Double,
     @SerializedName("created_at") val createdAt: String
 )
