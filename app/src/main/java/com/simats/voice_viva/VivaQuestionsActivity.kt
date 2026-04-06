@@ -25,6 +25,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -61,6 +62,8 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var mediaRecorder: MediaRecorder? = null
     private var audioFile: File? = null
     private var isRecording = false
+    private val pendingUploads = mutableSetOf<Int>()
+    private var recordingStartTime: Long = 0
     
     // Submit Time Logic
     private var isSubmitLocked = true
@@ -73,27 +76,39 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val BASE_BAR_HEIGHT = 30
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val amplitudeRunnable = object : Runnable {
+    
+    // Silence/Limit Logic
+    private var silenceStartTime: Long = 0
+    private val SILENCE_THRESHOLD = 500 // mediaRecorder.maxAmplitude (0-32767)
+    private val MAX_SILENCE_MS = 10000L
+    private val MAX_RECORDING_MS = 15000L
+    
+    private val silenceMonitor = object : Runnable {
         override fun run() {
             if (isRecording && mediaRecorder != null) {
-                try {
-                    val maxAmplitude = mediaRecorder?.maxAmplitude ?: 0
-                    // Normalize amplitude (0-32767) to height (30-150)
-                    // Logarithmic scaling looks better for audio
-                    val scaledHeight = (Math.log10(maxAmplitude.toDouble() + 1) * 35).toInt().coerceIn(30, 160)
-                    
-                    for (i in 0 until sttContainer.childCount) {
-                        val bar = sttContainer.getChildAt(i)
-                        val params = bar.layoutParams
-                        // Add slight randomness for wave effect
-                        val randomOffset = (-10..10).random()
-                        params.height = (scaledHeight + randomOffset).coerceIn(30, 160)
-                        bar.layoutParams = params
+                val amplitude = try { mediaRecorder?.maxAmplitude ?: 0 } catch(e: Exception) { 0 }
+                val currentTime = System.currentTimeMillis()
+                
+                // 1. SILENCE CHECK
+                if (amplitude < SILENCE_THRESHOLD) {
+                    if (silenceStartTime == 0L) silenceStartTime = currentTime
+                    else if (currentTime - silenceStartTime >= MAX_SILENCE_MS) {
+                        Log.d("Viva", "Auto-stopping: Silence detected (10s)")
+                        stopRecordingByUser()
+                        return
                     }
-                } catch (e: Exception) {
-                    Log.e("VivaVisualizer", "Error: ${e.message}")
+                } else {
+                    silenceStartTime = 0L // Reset on speech
                 }
-                handler.postDelayed(this, 50)
+                
+                // 2. MAX LIMIT CHECK
+                if (currentTime - recordingStartTime >= MAX_RECORDING_MS) {
+                    Log.d("Viva", "Auto-stopping: Max limit reached (15s)")
+                    stopRecordingByUser()
+                    return
+                }
+                
+                handler.postDelayed(this, 300)
             }
         }
     }
@@ -161,7 +176,9 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnReRecord.setOnClickListener {
-            startRecording()
+            // Web parity: Read question again before recording
+            val q = questions[currentQuestionIndex]
+            checkTtsAndSpeak(q.text, 0)
         }
 
         findViewById<TextView>(R.id.btn_previous).setOnClickListener {
@@ -174,10 +191,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                          mediaRecorder?.release()
                          mediaRecorder = null
                          isRecording = false
-                         handler.removeCallbacks(amplitudeRunnable)
-                         for (i in 0 until sttContainer.childCount) {
-                             sttContainer.getChildAt(i).layoutParams.height = BASE_BAR_HEIGHT
-                         }
+                         stopAnimations(sttAnimators, sttContainer)
                      } catch (e: Exception) {
                          Log.e("Viva", "Error stopping on Previous: ${e.message}")
                      }
@@ -189,116 +203,42 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        btnNext.setOnClickListener {
-            Log.d("VivaDebug", "Next Clicked. IsRecording: $isRecording")
-            
-            // 0. IF READING (TTS Active) -> SKIP QUESTION
-            // User interrupted the question reading. 
-            // We STOP reading, DO NOT record, and MOVE to next.
+        findViewById<Button>(R.id.btn_next_question).setOnClickListener {
+            // 0. IF READING (TTS Active) -> SKIP / STOP TTS
             if (tts?.isSpeaking == true) {
                 tts?.stop()
                 runOnUiThread {
                     stopAnimations(ttsAnimators, ttsContainer)
-                    // Do NOT start recording.
-                    
-                    // If Last Question -> Show Dialog (Do not try nextQuestion)
                     if (currentQuestionIndex == questions.size - 1) {
-                        Toast.makeText(this, "Skipped. Please Confirm Submission.", Toast.LENGTH_SHORT).show()
-                        showCompletionDialog()
-                    } else {
-                        // Just move to next.
-                        Toast.makeText(this, "Skipped Question", Toast.LENGTH_SHORT).show()
-                        nextQuestion()
-                    }
-                }
-                return@setOnClickListener
-            }
-
-            // IF LAST QUESTION: Show Confirmation Dialog
-            if (currentQuestionIndex == questions.size - 1) {
-                if (isRecording) {
-                     // If recording, stop and save first, then confirm
-                     try {
-                         mediaRecorder?.stop()
-                         mediaRecorder?.release()
-                         mediaRecorder = null
-                         isRecording = false
-                         handler.removeCallbacks(amplitudeRunnable)
-                         for (i in 0 until sttContainer.childCount) { sttContainer.getChildAt(i).layoutParams.height = BASE_BAR_HEIGHT }
-                         
-                         // Save and THEN confirm
-                         val qId = questions[currentQuestionIndex].id
-                         if (audioFile != null && audioFile!!.exists() && audioFile!!.length() > 0) {
-                             uploadAnswer(isLast = true) // Pass flag to show dialog after upload
-                         } else {
-                             // No audio? Just confirm
-                             showCompletionDialog()
-                         }
-                     } catch (e: Exception) {
-                         // Error stopping? Move to confirm anyway
                          showCompletionDialog()
-                     }
-                } else {
-                    // Not recording, just confirm
-                    showCompletionDialog()
+                    } else {
+                         nextQuestion()
+                    }
                 }
                 return@setOnClickListener
             }
 
-            // NORMAL FLOW (Not Last Question)
+            // 1. Handle Recording State (Stop if running)
             if (isRecording) {
-                // User was answering and clicked Next -> SUBMIT
-                try {
-                    mediaRecorder?.stop()
-                    mediaRecorder?.release()
-                    mediaRecorder = null
-                    isRecording = false
-                    
-                    // Stop visualizer
-                    handler.removeCallbacks(amplitudeRunnable)
-                    for (i in 0 until sttContainer.childCount) {
-                        sttContainer.getChildAt(i).layoutParams.height = BASE_BAR_HEIGHT
-                    }
-                    
-                    Toast.makeText(this, "Submitting...", Toast.LENGTH_SHORT).show()
-                    
-                    // Now Upload
-                    val qId = questions[currentQuestionIndex].id
-                     if (audioFile != null && audioFile!!.exists() && audioFile!!.length() > 0) {
-                        Log.d("VivaDebug", "File valid. Uploading: ${audioFile?.length()} bytes")
-                        uploadAnswer()
-                    } else {
-                        Log.e("VivaDebug", "File invalid. Path: ${audioFile?.absolutePath} Exists: ${audioFile?.exists()}")
-                        Toast.makeText(this, "Recording failed! Moving next...", Toast.LENGTH_LONG).show()
-                        nextQuestion()
-                    }
-                    
-                } catch (e: Exception) {
-                    Log.e("Viva", "Stop/Submit Failed: ${e.message}")
-                    isRecording = false
-                    nextQuestion()
-                }
+                stopRecordingByUser()
+            }
+            
+            // 2. Navigation Flow
+            // With immediate upload, we don't need to trigger upload here unless it's a fallback.
+            // But we do need to check if we can move next.
+            if (currentQuestionIndex < questions.size - 1) {
+                nextQuestion()
             } else {
-                // Not recording.
-                // If they have ALREADY answered (e.g. via silence detection), move next.
-                // If they haven't answered, it's a SKIP.
-                val qId = questions[currentQuestionIndex].id
-                if (!answeredQuestions.contains(qId)) {
-                     // Not answered, and not recording -> SKIP
-                     Toast.makeText(this, "Skipped", Toast.LENGTH_SHORT).show()
-                     nextQuestion()
-                } else {
-                    // Already answered, just move
-                    nextQuestion()
-                }
+                showCompletionDialog()
             }
         }
 
         // Use data passed from previous activities
-        val subId = intent.getIntExtra("SUBJECT_ID", -1)
+        val subId = intent.getStringExtra("SUBJECT_ID")
         val subName = intent.getStringExtra("SUBJECT_NAME") ?: "Subject"
 
-        if (subId != -1) {
+        if (subId != null) {
+            tvSubject.text = subName
             tvSubject.text = subName
             startSession(subId)
         } else {
@@ -319,7 +259,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun startSession(subjectId: Int) {
+    private fun startSession(subjectId: String) {
         RetrofitClient.getService(this).startViva(StartVivaRequest(subjectId)).enqueue(object : Callback<VivaSessionResponse> {
             override fun onResponse(call: Call<VivaSessionResponse>, response: Response<VivaSessionResponse>) {
                 if (response.isSuccessful && response.body() != null) {
@@ -334,16 +274,25 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     
                     // TIMER SETUP
                     val durationMillis = data.durationMinutes * 60 * 1000L
-                    // Unlock when 1/3 of time remains (or 2/3 passed)
-                    // limit = 10 mins remaining for 30 min exam
-                    submitUnlockTimeMillis = durationMillis / 3 
+                    // Web parity: Unlock when 8 minutes remain
+                    // If exam is short (< 8m), unlock after 1 minute
+                    val lockDurationMinutes = 8
+                    submitUnlockTimeMillis = if (data.durationMinutes > lockDurationMinutes) {
+                        (data.durationMinutes - lockDurationMinutes) * 60 * 1000L
+                    } else {
+                        1 * 60 * 1000L // 1 minute fallback for short exams
+                    }
                     
                     startTimer(durationMillis)
                     displayQuestion()
+                } else {
+                    val errorMsg = response.errorBody()?.string() ?: "Unknown error"
+                    Toast.makeText(this@VivaQuestionsActivity, "Failed to start: $errorMsg", Toast.LENGTH_LONG).show()
+                    finish()
                 }
             }
             override fun onFailure(call: Call<VivaSessionResponse>, t: Throwable) {
-                Toast.makeText(this@VivaQuestionsActivity, "Failed to start viva: ${t.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@VivaQuestionsActivity, "Network Error: ${t.message}", Toast.LENGTH_SHORT).show()
                 finish()
             }
         })
@@ -441,7 +390,13 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Timer/Lock Logic update
         val updateDialogTimer = {
-             if (isSubmitLocked) {
+             if (pendingUploads.isNotEmpty()) {
+                 btnSubmit.isEnabled = false
+                 btnSubmit.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB0BEC5.toInt()) // Grey
+                 tvSubmitMsg.text = "Please wait, ${pendingUploads.size} answer(s) still saving..."
+                 tvSubmitMsg.setTextColor(0xFF3B82F6.toInt()) // Action Blue
+                 layoutWait.visibility = View.VISIBLE
+             } else if (isSubmitLocked) {
                  btnSubmit.isEnabled = false
                  btnSubmit.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB0BEC5.toInt()) // Grey
                  layoutWait.visibility = View.VISIBLE
@@ -457,7 +412,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                  tvSubmitMsg.text = "Submit button will be enabled in $currentText"
              } else {
                  btnSubmit.isEnabled = true
-                 btnSubmit.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF2962FF.toInt()) // Blue
+                 btnSubmit.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3B82F6.toInt()) // Blue
                  layoutWait.visibility = View.GONE
              }
         }
@@ -481,6 +436,18 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
         if (isSubmitLocked) handler.post(dialogUpdater)
+
+        // Periodic Update
+        val dialogHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val dialogRunnable = object : Runnable {
+            override fun run() {
+                if (submissionDialog?.isShowing == true) {
+                    runOnUiThread { updateDialogTimer() }
+                    dialogHandler.postDelayed(this, 1000)
+                }
+            }
+        }
+        dialogHandler.post(dialogRunnable)
 
         btnReview.setOnClickListener {
             submissionDialog?.dismiss()
@@ -555,148 +522,189 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (isTtsInitialized) {
             speakQuestion(text)
         } else {
-            if (attempt < 10) {
-                // Retry every 500ms for 5 seconds max (increased from 2.5s)
+            // Show initialization status
+            runOnUiThread { findViewById<TextView>(R.id.tv_stt_status).text = "Initializing Voice Engine..." }
+            
+            if (attempt < 3) { // Reduced from 10 to 3 (1.5 seconds max)
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                     checkTtsAndSpeak(text, attempt + 1)
                 }, 500)
             } else {
                 // Give up and record
-                Toast.makeText(this, "Voice module failed. Starting recording.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Voice engine unavailable. Starting manual mode.", Toast.LENGTH_SHORT).show()
                 startRecording()
             }
         }
     }
 
     private fun speakQuestion(text: String) {
-        // UI Update: Explicitly say we are reading
         runOnUiThread {
              findViewById<TextView>(R.id.tv_stt_status).text = "Reading Question..."
         }
         
+        // Null safety
+        if (tts == null) {
+            startRecording()
+            return
+        }
+
         val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "QuestionID")
         if (result == TextToSpeech.ERROR) {
-             Toast.makeText(this, "TTS Error, starting recording...", Toast.LENGTH_SHORT).show()
              startRecording()
         }
     }
 
     private fun startRecording() {
         if (isRecording) return
-        try {
-            val fileName = "ans_${sessionId}_${questions[currentQuestionIndex].id}_${System.currentTimeMillis()}.m4a"
-            audioFile = File(getExternalFilesDir(null), fileName)
-            mediaRecorder = MediaRecorder().apply {
-                setAudioSource(MediaRecorder.AudioSource.MIC)
-                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioEncodingBitRate(128000)
-                setAudioSamplingRate(44100)
-                setOutputFile(audioFile?.absolutePath)
-                prepare()
-                start()
-            }
-            isRecording = true
-            runOnUiThread { 
-                // Start real-time visualizer
-                handler.post(amplitudeRunnable)
-                findViewById<TextView>(R.id.tv_stt_status).text = "Recording your answer... (Click to stop)"
-                Toast.makeText(this, "Recording started...", Toast.LENGTH_SHORT).show()
-                sttContainer.visibility = View.VISIBLE
+        
+        // Run on background thread to prevent UI freeze during MediaRecorder setup
+        Thread {
+            try {
+                // Prepare file (Use generic extension .m4a for broad support)
+                val fileName = "ans_${sessionId}_${questions[currentQuestionIndex].id}_${System.currentTimeMillis()}.m4a"
+                audioFile = File(getExternalFilesDir(null), fileName)
                 
-                // UI STATE: RECORDING
-                findViewById<Button>(R.id.btn_stop_recording).visibility = View.GONE
-                findViewById<Button>(R.id.btn_re_record).visibility = View.GONE
-                findViewById<ImageView>(R.id.btn_card_stop).visibility = View.VISIBLE
-                // KEEP NEXT VISIBLE
-                findViewById<Button>(R.id.btn_next_question).visibility = View.VISIBLE
+                // Init Recorder (Switching to AAC/MPEG4 for Xiaomi Compatibility)
+                val recorder = MediaRecorder().apply {
+                    setAudioSource(MediaRecorder.AudioSource.MIC)
+                    setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                    setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                    setAudioEncodingBitRate(128000) // Standard 128kbps
+                    setAudioSamplingRate(44100)     // Standard 44.1kHz
+                    setOutputFile(audioFile?.absolutePath)
+                    prepare()
+                    start()
+                }
+                
+                mediaRecorder = recorder
+                isRecording = true
+                recordingStartTime = System.currentTimeMillis()
+                
+                // Update UI on Main Thread
+                runOnUiThread { 
+                    startAnimations(sttAnimators)
+                    findViewById<TextView>(R.id.tv_stt_status).text = "Recording... (Click 'Stop' when done)"
+                    sttContainer.visibility = View.VISIBLE
+                    
+                    findViewById<Button>(R.id.btn_stop_recording).visibility = View.GONE
+                    findViewById<Button>(R.id.btn_re_record).visibility = View.GONE
+                    findViewById<ImageView>(R.id.btn_card_stop).visibility = View.VISIBLE
+                    findViewById<Button>(R.id.btn_next_question).visibility = View.VISIBLE
+                    
+                    silenceStartTime = 0
+                    handler.post(silenceMonitor)
+                }
+            } catch (e: Exception) {
+                Log.e("Viva", "Recording failed: ${e.message}")
+                e.printStackTrace()
+                runOnUiThread {
+                    Toast.makeText(this, "Mic Error: ${e.message}. Try restarting app.", Toast.LENGTH_LONG).show()
+                }
+                isRecording = false
+                mediaRecorder = null
             }
-        } catch (e: Exception) {
-            Log.e("Viva", "Recording failed: ${e.message}")
-            runOnUiThread {
-                Toast.makeText(this, "Microphone failed to start", Toast.LENGTH_LONG).show()
-            }
-        }
+        }.start()
     }
 
     private fun stopRecordingByUser() {
         if (!isRecording) return
-        try {
-            mediaRecorder?.stop()
-            mediaRecorder?.release()
-            mediaRecorder = null
-            isRecording = false
-            
-            // UI Update
-            handler.removeCallbacks(amplitudeRunnable)
-            for (i in 0 until sttContainer.childCount) {
-                sttContainer.getChildAt(i).layoutParams.height = BASE_BAR_HEIGHT
-            }
-            sttContainer.visibility = View.GONE
-            
-            runOnUiThread {
-                findViewById<TextView>(R.id.tv_stt_status).text = "Answer recorded"
-                findViewById<ImageView>(R.id.btn_card_stop).visibility = View.GONE
-                findViewById<Button>(R.id.btn_re_record).visibility = View.VISIBLE
-                findViewById<Button>(R.id.btn_next_question).visibility = View.VISIBLE
+        
+        // Run stop on background thread to prevent UI freeze
+        Thread {
+            try {
+                mediaRecorder?.stop()
+                mediaRecorder?.release()
+                mediaRecorder = null
+                isRecording = false
                 
-                // TRIGGER UPLOAD IMMEDIATELY
-                Toast.makeText(this, "Saving answer...", Toast.LENGTH_SHORT).show()
-                uploadAnswer(isLast = false, autoAdvance = false)
+                runOnUiThread {
+                    stopAnimations(sttAnimators, sttContainer)
+                    sttContainer.visibility = View.GONE
+                    
+                    findViewById<TextView>(R.id.tv_stt_status).text = "Answer recorded"
+                    findViewById<ImageView>(R.id.btn_card_stop).visibility = View.GONE
+                    findViewById<Button>(R.id.btn_re_record).visibility = View.VISIBLE
+                    findViewById<Button>(R.id.btn_next_question).visibility = View.VISIBLE
+                    
+                    // UPLOAD LOGIC
+                    val qIdToUpload = questions[currentQuestionIndex].id
+                    answeredQuestions.add(qIdToUpload)
+                    updatePaletteColors()
+                    
+                    audioFile?.let { file ->
+                       if (file.exists() && file.length() > 0) {
+                           uploadAnswer(qIdToUpload, file, isLast = (currentQuestionIndex == questions.size - 1), autoAdvance = false)
+                       }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("Viva", "Stop Failed: ${e.message}")
+                e.printStackTrace()
+                isRecording = false
+                mediaRecorder = null // Ensure cleanup
+                
+                runOnUiThread {
+                     Toast.makeText(this@VivaQuestionsActivity, "Recording Error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
-        } catch (e: Exception) {
-            Log.e("Viva", "Stop Failed: ${e.message}")
-            isRecording = false
-        }
+        }.start()
     }
 
-    // stopRecordingByUser REMOVED - Logic moved to Next Button
 
-    private fun uploadAnswer(isLast: Boolean = false, autoAdvance: Boolean = true) {
-        val file = audioFile ?: return
-        val currentQuestion = questions[currentQuestionIndex]
-        val qId = currentQuestion.id.toString().toRequestBody("text/plain".toMediaTypeOrNull())
-        // MIME type for m4a/aac
+    private fun uploadAnswer(questionId: Int, file: File, isLast: Boolean = false, autoAdvance: Boolean = true) {
+        if (pendingUploads.contains(questionId)) return
+        
+        pendingUploads.add(questionId)
+        
+
+        // Use the most standard Multipart form-data approach
+        // Flask's request.form.get("question_id") expects a simple field
+        val qIdBody = questionId.toString().toRequestBody("text/plain".toMediaTypeOrNull())
+        
+        // Final sanity check - only reject completely empty files
+        if (!file.exists() || file.length() == 0L) {
+             Log.e("Viva", "Upload skipped: Empty file for Q$questionId")
+             runOnUiThread { Toast.makeText(this@VivaQuestionsActivity, "Error: Audio file missing for Q$questionId", Toast.LENGTH_SHORT).show() }
+             pendingUploads.remove(questionId)
+             return
+        }
+        
+        Log.d("Viva", "Background Uploading: Q$questionId | Size: ${file.length()} bytes")
+        // No debug toast for production
+
+        // Sync with Web's blob behavior: use "blob" as filename
+        // Use a generic audio media type or honest audio/mp4 if we can't do webm
         val body = file.asRequestBody("audio/mp4".toMediaTypeOrNull())
-        val part = MultipartBody.Part.createFormData("audio", file.name, body)
+        val audioPart = MultipartBody.Part.createFormData("audio", "blob", body)
 
-        RetrofitClient.apiService.submitAnswer(sessionId, qId, part).enqueue(object : Callback<com.simats.voice_viva.network.models.AnswerResponse> {
+        RetrofitClient.getService(this).submitAnswer(sessionId, qIdBody, audioPart).enqueue(object : Callback<com.simats.voice_viva.network.models.AnswerResponse> {
             override fun onResponse(call: Call<com.simats.voice_viva.network.models.AnswerResponse>, response: Response<com.simats.voice_viva.network.models.AnswerResponse>) {
+                pendingUploads.remove(questionId)
                 if (response.isSuccessful) {
-                    // Mark question as answered
-                    answeredQuestions.add(currentQuestion.id)
-                    updatePaletteColors()
-                    Toast.makeText(this@VivaQuestionsActivity, "Answer stored", Toast.LENGTH_SHORT).show()
-                    
-                    if (autoAdvance) {
-                        if (isLast) {
-                            showCompletionDialog()
-                        } else {
-                            nextQuestion()
-                        }
+                    answeredQuestions.add(questionId)
+                    runOnUiThread { 
+                        updatePaletteColors()
                     }
                 } else {
                     val code = response.code()
-                    val errorMsg = response.errorBody()?.string() ?: "Unknown Server Error"
-                    Log.e("Viva", "Server Error $code: $errorMsg")
-                    Toast.makeText(this@VivaQuestionsActivity, "Server Error $code", Toast.LENGTH_SHORT).show()
-                    // Still move next to avoid blocking IF autoAdvance is true
-                    if (autoAdvance) {
-                        if (isLast) showCompletionDialog() else nextQuestion()
+                    val errorBody = response.errorBody()?.string() ?: "Internal Error"
+                    Log.e("Viva", "Server Error $code: $errorBody for Q$questionId")
+                    runOnUiThread {
+                        Toast.makeText(this@VivaQuestionsActivity, "Upload Failed ($code): $errorBody", Toast.LENGTH_LONG).show()
                     }
                 }
             }
             override fun onFailure(call: Call<com.simats.voice_viva.network.models.AnswerResponse>, t: Throwable) {
-                // This is a NETWORK error (timeout, connection refused)
-                Log.e("Viva", "Network Error: ${t.message}")
-                Toast.makeText(this@VivaQuestionsActivity, "Connection Failed. Answer saved locally.", Toast.LENGTH_SHORT).show()
-                // If autoAdvance, proceed anyway
-                if (autoAdvance) {
-                   if (isLast) showCompletionDialog() else nextQuestion()
+                pendingUploads.remove(questionId)
+                Log.e("Viva", "Network Error: ${t.message} for Q$questionId")
+                runOnUiThread {
+                    Toast.makeText(this@VivaQuestionsActivity, "Network Error: ${t.message}", Toast.LENGTH_LONG).show()
                 }
             }
         })
     }
+    
+    // Health check removed as per user request
 
     private fun setupVisualizer(container: LinearLayout, animators: MutableList<ValueAnimator>) {
         val barCount = 15
@@ -707,24 +715,23 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             bar.layoutParams = LinearLayout.LayoutParams(barWidth, BASE_BAR_HEIGHT).apply { setMargins(margin, 0, margin, 0) }
             bar.background = getDrawable(R.drawable.mic_bg)
             bar.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                if (container.id == R.id.layout_tts_visualizer) 0xFF2962FF.toInt() else 0xFF1DB99F.toInt()
+                if (container.id == R.id.layout_tts_visualizer) 0xFF3B82F6.toInt() else 0xFF14B8A6.toInt()
             )
             container.addView(bar)
 
-
-
-            // Only add fake animators for TTS (Blue). STT (Green) uses real-time amplitude.
-            if (container.id == R.id.layout_tts_visualizer) {
-                val animator = ValueAnimator.ofInt(BASE_BAR_HEIGHT, BASE_BAR_HEIGHT * 3).apply {
-                    duration = (400..700).random().toLong()
-                    repeatCount = ValueAnimator.INFINITE
-                    repeatMode = ValueAnimator.REVERSE
-                    interpolator = AccelerateDecelerateInterpolator()
-                    addUpdateListener { bar.layoutParams.height = it.animatedValue as Int; bar.requestLayout() }
-                    startDelay = (0..200).random().toLong()
+            // Both TTS (Blue) and STT (Green) now use the same smooth animator logic
+            val animator = ValueAnimator.ofInt(BASE_BAR_HEIGHT, BASE_BAR_HEIGHT * 4).apply {
+                duration = (400..700).random().toLong()
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener { 
+                    bar.layoutParams.height = it.animatedValue as Int
+                    bar.requestLayout() 
                 }
-                animators.add(animator)
+                startDelay = (0..200).random().toLong()
             }
+            animators.add(animator)
         }
     }
 
@@ -762,7 +769,7 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 } else {
                     isSubmitLocked = false
                     tvSubmitEnabled.text = "Enabled Now"
-                    tvSubmitEnabled.setTextColor(0xFF2962FF.toInt()) // Blue
+                    tvSubmitEnabled.setTextColor(0xFF3B82F6.toInt()) // Blue
                 }
             }
             override fun onFinish() { 
@@ -820,12 +827,12 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             when {
                 index == currentQuestionIndex -> {
                     // Current question - Blue
-                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF2962FF.toInt())
+                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF3B82F6.toInt())
                     button.setTextColor(0xFFFFFFFF.toInt())
                 }
                 answeredQuestions.contains(questionId) -> {
-                    // Answered - Green
-                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF1DB99F.toInt())
+                    // Answered - Teal
+                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF14B8A6.toInt())
                     button.setTextColor(0xFFFFFFFF.toInt())
                 }
                 else -> {
@@ -842,7 +849,8 @@ class VivaQuestionsActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         tts?.stop(); tts?.shutdown()
         mediaRecorder?.release()
-        handler.removeCallbacks(amplitudeRunnable)
+        stopAnimations(ttsAnimators, ttsContainer)
+        stopAnimations(sttAnimators, sttContainer)
         countDownTimer?.cancel()
         super.onDestroy()
     }

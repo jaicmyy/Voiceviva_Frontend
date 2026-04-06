@@ -3,15 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_light_blue">
+    android:background="@color/surface_gray">
 
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
+        app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="24dp"
-        app:cardElevation="8dp"
+        app:cardElevation="1dp"
+        app:cardMaxElevation="1dp"
         app:layout_constraintBottom_toTopOf="@id/ll_stats"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.4">
@@ -27,7 +29,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="@string/login_title"
-                android:textColor="#1A237E"
+                android:textColor="@color/primary_navy"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
@@ -45,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:text="@string/label_reg_id"
-                android:textColor="#1A237E"
+                android:textColor="@color/primary_navy"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -68,7 +70,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/label_password"
-                android:textColor="#1A237E"
+                android:textColor="@color/primary_navy"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -92,9 +94,10 @@
                 android:layout_height="56dp"
                 android:layout_marginTop="32dp"
                 android:background="@drawable/btn_get_started"
+                android:backgroundTint="@color/action_blue"
                 android:text="@string/login_button"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/white"
                 app:backgroundTint="@null" />
 
         </LinearLayout>
@@ -118,7 +121,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/stat_automated"
-                android:textColor="#2962FF"
+                android:textColor="@color/action_blue"
                 android:textStyle="bold"
                 android:textSize="16sp" />
             <TextView
@@ -144,7 +147,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/stat_available"
-                android:textColor="#00BFA5"
+                android:textColor="@color/mic_teal"
                 android:textStyle="bold"
                 android:textSize="16sp" />
             <TextView
@@ -170,7 +173,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/stat_secure"
-                android:textColor="#2962FF"
+                android:textColor="@color/action_blue"
                 android:textStyle="bold"
                 android:textSize="16sp" />
             <TextView

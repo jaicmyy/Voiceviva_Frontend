@@ -1,0 +1,294 @@
+{
+	"info": {
+		"_postman_id": "b6a7b8c9-d0e1-4f2a-9b3c-5d6e7f8a9b0c",
+		"name": "Voice Viva API",
+		"description": "API Collection for Voice Viva Backend",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"registration_number\": \"192224144\",\n    \"password\": \"STUXADQOXSB\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/auth/login",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change Admin Password",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"current\": \"admin123\",\n    \"new\": \"new_password\",\n    \"confirm\": \"new_password\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/admin/change-password",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"admin",
+								"change-password"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Get All Subjects",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/admin/subjects",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"admin",
+								"subjects"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Subject",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Subject Name",
+									"type": "text"
+								},
+								{
+									"key": "code",
+									"value": "SUB001",
+									"type": "text"
+								},
+								{
+									"key": "syllabus",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/admin/subjects",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"admin",
+								"subjects"
+							]
+						}
+					},
+					"response": []
+				},
+                {
+					"name": "Assign Student",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"registration_number\": \"STU001\",\n    \"subject_id\": 1,\n    \"password\": \"pass123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/admin/student-assignments",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"admin",
+								"student-assignments"
+							]
+						}
+					},
+					"response": []
+				},
+                {
+					"name": "Save Viva Config",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"subject_id\": 1,\n    \"duration_minutes\": 10,\n    \"total_marks\": 50,\n    \"easy_marks\": 10,\n    \"medium_marks\": 20,\n    \"hard_marks\": 20\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/admin/viva-config",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"admin",
+								"viva-config"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Student",
+			"item": [
+				{
+					"name": "Get Assigned Subject",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Registration-Number",
+								"value": "192224144",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/student/assigned-subject",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"student",
+								"assigned-subject"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Start Viva",
+					"request": {
+						"method": "POST",
+						"header": [
+                             {
+								"key": "X-Registration-Number",
+								"value": "192224144",
+								"type": "text"
+							}
+                        ],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"subject_id\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://10.114.93.73:5000/api/viva/start",
+							"protocol": "http",
+							"host": [
+								"10",
+								"114",
+								"93",
+								"73"
+							],
+							"port": "5000",
+							"path": [
+								"api",
+								"viva",
+								"start"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

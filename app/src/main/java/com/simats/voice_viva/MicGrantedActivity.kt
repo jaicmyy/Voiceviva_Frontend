@@ -23,11 +23,21 @@ class MicGrantedActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_mic_granted)
 
+        // Visualizer colors - Teal to match web
+        val teal = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#14b8a6"))
+        val visualizerContainer = findViewById<LinearLayout>(R.id.layout_visualizer_bars)
+        if (visualizerContainer != null) {
+            for (i in 0 until visualizerContainer.childCount) {
+                visualizerContainer.getChildAt(i).backgroundTintList = teal
+            }
+        }
+
         val btnBack = findViewById<ImageView>(R.id.btn_back_granted)
         val btnTestMic = findViewById<Button>(R.id.btn_test_mic)
         val layoutVisualizer = findViewById<LinearLayout>(R.id.layout_visualizer)
-        val btnContinue = findViewById<Button>(R.id.btn_continue_viva)
-        val visualizerContainer = findViewById<LinearLayout>(R.id.layout_visualizer_bars)
+        val btnContinue = findViewById<Button>(R.id.btn_continue_viva).apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#3B82F6"))
+        }
 
         btnBack.setOnClickListener {
             finish()
@@ -51,9 +61,10 @@ class MicGrantedActivity : AppCompatActivity() {
 
         btnContinue.setOnClickListener {
             val intent = Intent(this, VivaQuestionsActivity::class.java)
-            intent.putExtra("SUBJECT_ID", getIntent().getIntExtra("SUBJECT_ID", -1))
+            intent.putExtra("SUBJECT_ID", getIntent().getStringExtra("SUBJECT_ID"))
             intent.putExtra("SUBJECT_NAME", getIntent().getStringExtra("SUBJECT_NAME"))
             startActivity(intent)
+            finish()
         }
     }
 

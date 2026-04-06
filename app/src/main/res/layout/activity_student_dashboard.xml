@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFF"
+    android:background="@color/surface_gray"
     tools:context=".StudentDashboardActivity">
 
     <!-- Top Bar -->
@@ -20,11 +20,14 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
-            android:id="@+id/btn_back"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/ic_back"
+            android:id="@+id/btn_menu"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_home_card"
+            android:backgroundTint="#FFFFFF"
+            android:elevation="1dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_menu"
             app:tint="#1A237E" />
 
         <TextView
@@ -96,11 +99,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="2dp">
+                app:cardElevation="1dp"
+                app:cardMaxElevation="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@color/student_teal_bg"
                     android:orientation="vertical"
                     android:padding="20dp">
 
@@ -139,8 +144,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Subject Name"
-                            android:textColor="#9E9E9E"
-                            android:textSize="12sp" />
+                            android:textColor="@color/primary_navy"
+                            android:textSize="12sp"
+                            android:alpha="0.7"/>
 
                         <TextView
                             android:id="@+id/tv_subject_name"
@@ -161,7 +167,8 @@
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="24dp"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="2dp">
+                app:cardElevation="1dp"
+                app:cardMaxElevation="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -289,6 +296,7 @@
         android:layout_height="60dp"
         android:layout_margin="24dp"
         android:background="@drawable/btn_get_started"
+        android:backgroundTint="@color/action_blue"
         android:drawableStart="@drawable/ic_bolt"
         android:drawablePadding="8dp"
         android:paddingStart="24dp"
@@ -296,7 +304,7 @@
         android:text="Start Viva"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="18sp"
         android:textStyle="bold"
         app:backgroundTint="@null"
         app:layout_constraintBottom_toBottomOf="parent" />

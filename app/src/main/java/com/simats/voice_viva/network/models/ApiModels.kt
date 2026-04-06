@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 
 // Subjects
 data class Subject(
-    val id: Int,
+    val id: String,
     val name: String,
     val code: String,
     val syllabusFile: String?,
@@ -15,14 +15,14 @@ data class Subject(
 // Assignments
 data class AssignStudentRequest(
     @SerializedName("registration_number") val registrationNumber: String,
-    @SerializedName("subject_id") val subjectId: Int,
+    @SerializedName("subject_id") val subjectId: String,
     @SerializedName("password") val password: String
 )
 
 data class AssignedSubjectResponse(
-    @SerializedName("registration_number") val registrationNumber: String,
-    @SerializedName("subject_id") val subjectId: Int,
-    @SerializedName("subject_name") val subjectName: String
+    @SerializedName("registration_number") val registrationNumber: String?,
+    @SerializedName("subject_id") val subjectId: String?,
+    @SerializedName("subject_name") val subjectName: String?
 )
 
 data class StudentAssignment(
@@ -35,7 +35,7 @@ data class StudentAssignment(
 
 // Viva Config
 data class VivaConfigRequest(
-    @SerializedName("subject_id") val subjectId: Int,
+    @SerializedName("subject_id") val subjectId: String,
     @SerializedName("duration_minutes") val durationMinutes: Int,
     @SerializedName("total_marks") val totalMarks: Int,
     @SerializedName("easy_marks") val easyMarks: Int,
@@ -45,7 +45,7 @@ data class VivaConfigRequest(
 
 // Viva Session
 data class StartVivaRequest(
-    @SerializedName("subject_id") val subjectId: Int
+    @SerializedName("subject_id") val subjectId: String
 )
 
 data class VivaSessionResponse(
@@ -65,13 +65,12 @@ data class AnswerResponse(
 )
 
 data class ReportResponse(
-    @SerializedName("id") val id: Int,
-    @SerializedName("student_name") val studentName: String?,
-    @SerializedName("registration_number") val registrationNumber: String,
-    @SerializedName("subject_name") val subjectName: String,
-    @SerializedName("score") val score: Double,
-    @SerializedName("max_score") val maxScore: Double,
-    @SerializedName("total_questions") val totalQuestions: Int,
-    @SerializedName("percentage") val percentage: Double,
-    @SerializedName("created_at") val createdAt: String
+    @SerializedName("id")                   val id: Int,
+    @SerializedName("registrationNumber")   val registrationNumber: String,
+    @SerializedName("subject")              val subjectName: String,   // backend key: "subject"
+    @SerializedName("marks")               val score: Double,          // backend key: "marks"
+    @SerializedName("maxMarks")            val maxScore: Double,       // backend key: "maxMarks"
+    @SerializedName("totalQuestions")      val totalQuestions: Int,    // backend key: "totalQuestions"
+    @SerializedName("percentage")          val percentage: Double,
+    @SerializedName("date")                val createdAt: String?      // backend key: "date" (dd-MM-yyyy)
 )

@@ -38,16 +38,14 @@
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:background="@drawable/mic_bg"
-                android:backgroundTint="#FFF9E6">
+                android:backgroundTint="#E1F5FE">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center"
-                    android:text="!"
-                    android:textColor="#A58100"
-                    android:textSize="40sp"
-                    android:textStyle="bold" />
+                    android:src="@drawable/ic_check"
+                    app:tint="@color/action_blue" />
             </FrameLayout>
 
             <TextView
@@ -55,8 +53,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:gravity="center"
-                android:text="Submit Viva\nExamination?"
-                android:textColor="#1A237E"
+                android:text="Submission Successful!"
+                android:textColor="@color/primary_navy"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
@@ -64,144 +62,107 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Please confirm before submitting"
+                android:text="Thank you for attending the viva examination."
                 android:textColor="#757575"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:gravity="center" />
 
-            <androidx.cardview.widget.CardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                app:cardBackgroundColor="#F0F4FF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp">
-
-                <TextView
-                    android:id="@+id/tv_submit_timer_notice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:text="Submit button will be enabled in\n21:35\nYou can review your answers using the\nquestion palette while waiting"
-                    android:textColor="#2962FF"
-                    android:textSize="13sp" />
-            </androidx.cardview.widget.CardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center"
-                android:text="Are you sure you want to submit the\nviva examination?"
-                android:textColor="#757575"
-                android:textSize="14sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_check"
-                        app:tint="#1DB99F" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:text="All questions have been answered"
-                        android:textColor="#424242"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_check"
-                        app:tint="#1DB99F" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:text="Your responses have been recorded"
-                        android:textColor="#424242"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="8dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_check"
-                        app:tint="#1DB99F" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:text="Ready for evaluation"
-                        android:textColor="#424242"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-            </LinearLayout>
-
+            <!-- Next Steps Box -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_home_card"
+                android:backgroundTint="#F0F4FF"
+                android:orientation="vertical"
+                android:padding="24dp">
 
-                <Button
-                    android:id="@+id/btn_review_questions"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_edittext"
-                    android:text="Review\nQuestions"
-                    android:textAllCaps="false"
-                    android:textColor="#1A237E"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="What's Next?"
+                    android:textColor="@color/primary_navy"
+                    android:textSize="16sp"
                     android:textStyle="bold"
-                    app:backgroundTint="@null" />
+                    android:layout_marginBottom="16dp"/>
 
-                <Button
-                    android:id="@+id/btn_confirm_submit"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_get_started"
-                    android:text="Submit\nViva"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="top"
+                    android:layout_marginBottom="12dp">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/mic_bg"
+                        android:backgroundTint="@color/action_blue"/>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Your responses have been recorded and submitted successfully"
+                        android:textColor="#546E7A"
+                        android:textSize="13sp"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="top"
+                    android:layout_marginBottom="12dp">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/mic_bg"
+                        android:backgroundTint="@color/action_blue"/>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="The evaluation process will begin shortly"
+                        android:textColor="#546E7A"
+                        android:textSize="13sp"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="top"
+                    android:layout_marginBottom="12dp">
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/mic_bg"
+                        android:backgroundTint="@color/action_blue"/>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Results will be available once the evaluation is complete"
+                        android:textColor="#546E7A"
+                        android:textSize="13sp"/>
+                </LinearLayout>
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_return_dashboard"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="32dp"
+                android:background="@drawable/btn_get_started"
+                android:backgroundTint="@color/action_blue"
+                android:text="Return to Dashboard"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
 
         </LinearLayout>
     </androidx.cardview.widget.CardView>

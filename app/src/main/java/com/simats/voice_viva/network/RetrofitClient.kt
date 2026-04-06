@@ -7,56 +7,47 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 object RetrofitClient {
-    const val BASE_URL = "http:10.58.32.72:5000/"
+    // FORCE LAN IP (Wi-Fi Connection) for robust physical device testing
+    const val BASE_URL = "http://180.235.121.253:8034/"
 
-    private fun getClient(context: Context? = null): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        }
-
-        val cookieManager = java.net.CookieManager()
-        cookieManager.setCookiePolicy(java.net.CookiePolicy.ACCEPT_ALL)
-
-        val builder = OkHttpClient.Builder()
-            .cookieJar(okhttp3.JavaNetCookieJar(cookieManager))
-            .addInterceptor(logging)
-
-            .connectTimeout(60, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
-
-        if (context != null) {
-            val session = SessionManager(context)
-            builder.addInterceptor { chain ->
-                val original = chain.request()
-                val requestBuilder = original.newBuilder()
-                session.getRegId()?.let {
-                    requestBuilder.header("X-Registration-Number", it)
-                }
-                chain.proceed(requestBuilder.build())
-            }
-        }
-
-        return builder.build()
+    private var client: OkHttpClient? = null
+    private val cookieManager = java.net.CookieManager().apply {
+        setCookiePolicy(java.net.CookiePolicy.ACCEPT_ALL)
     }
 
-    // Use this for Student pages
+    private fun getClient(context: Context): OkHttpClient {
+        if (client == null) {
+            val logging = HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            }
+
+            client = OkHttpClient.Builder()
+                .cookieJar(okhttp3.JavaNetCookieJar(cookieManager))
+                .addInterceptor(logging)
+                .addInterceptor { chain ->
+                    val session = SessionManager(context)
+                    val original = chain.request()
+                    val requestBuilder = original.newBuilder()
+                    session.getRegId()?.let {
+                        requestBuilder.header("X-Registration-Number", it)
+                    }
+                    chain.proceed(requestBuilder.build())
+                }
+                .connectTimeout(600, TimeUnit.SECONDS)
+                .readTimeout(600, TimeUnit.SECONDS)
+                .writeTimeout(600, TimeUnit.SECONDS)
+                .build()
+        }
+        return client!!
+    }
+
     fun getService(context: Context): ApiService {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
-            .client(getClient(context))
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(ApiService::class.java)
-    }
-
-    // Use this for Admin pages
-    val apiService: ApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(getClient())
+            .client(getClient(context.applicationContext))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
     }
 }
+//STUA0GWPWRF

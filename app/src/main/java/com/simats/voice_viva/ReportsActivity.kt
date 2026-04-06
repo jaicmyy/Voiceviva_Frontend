@@ -25,36 +25,55 @@ class ReportsActivity : AppCompatActivity() {
     private val allReports = mutableListOf<ReportResponse>()
     private var subjectsList = ArrayList<String>()
 
+    private lateinit var adapter: ReportAdapter
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reports)
 
         subjectsList = intent.getStringArrayListExtra("subjects") ?: arrayListOf()
 
+        // Init RecyclerView
+        val recyclerView = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rv_reports_list)
+        recyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this)
+        
+        adapter = ReportAdapter(arrayListOf(), 
+            onViewClick = { report -> showDetailDialog(report) },
+            onDownloadClick = { report -> 
+                downloadReport(report.id, "Report_${report.registrationNumber}_${report.subjectName}.pdf") 
+            }
+        )
+        recyclerView.adapter = adapter
+
         setupFilters()
         
         findViewById<ImageView>(R.id.btn_back_reports).setOnClickListener { finish() }
-        findViewById<Button>(R.id.btn_download_all).setOnClickListener { Toast.makeText(this, "Downloading all reports...", Toast.LENGTH_SHORT).show() }
+        findViewById<Button>(R.id.btn_download_all).setOnClickListener { 
+            downloadAllReports() 
+        }
 
         // Bottom Navigation Logic
         findViewById<LinearLayout>(R.id.bottom_nav_subjects).setOnClickListener {
             val intent = Intent(this, DashboardActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
 
         findViewById<LinearLayout>(R.id.bottom_nav_assignment).setOnClickListener {
             val intent = Intent(this, StudentAssignmentActivity::class.java)
             intent.putStringArrayListExtra("subjects", subjectsList)
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
 
         findViewById<LinearLayout>(R.id.bottom_nav_config).setOnClickListener {
             val intent = Intent(this, VivaConfigurationActivity::class.java)
             intent.putStringArrayListExtra("subjects", subjectsList)
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
 
@@ -127,36 +146,28 @@ class ReportsActivity : AppCompatActivity() {
     }
 
     private fun updateList(list: List<ReportResponse>) {
-        val container = findViewById<LinearLayout>(R.id.reports_list_container)
-        container.removeAllViews()
-
-        list.forEach { report ->
-            val row = LayoutInflater.from(this).inflate(R.layout.item_report_row, container, false)
-            row.findViewById<TextView>(R.id.tv_report_reg).text = report.registrationNumber
-            row.findViewById<TextView>(R.id.tv_report_subject).text = report.subjectName
-            row.findViewById<TextView>(R.id.tv_report_score).text = report.score.toInt().toString()
-            row.findViewById<TextView>(R.id.tv_report_date).text = report.createdAt.split(" ")[0]
-
-            row.findViewById<Button>(R.id.btn_view_report).setOnClickListener { showDetailDialog(report) }
-            row.findViewById<Button>(R.id.btn_download_row).setOnClickListener { 
-                downloadReport(report.id, "Report_${report.registrationNumber}_${report.subjectName}.pdf")
-            }
-
-            container.addView(row)
+        if (::adapter.isInitialized) {
+            adapter.updateData(list)
         }
     }
 
     private fun showDetailDialog(report: ReportResponse) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_viva_report, null)
-        val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar).setView(dialogView).create()
+        val dialog = AlertDialog.Builder(this).setView(dialogView).create()
         
         dialogView.findViewById<TextView>(R.id.tv_dialog_reg).text = report.registrationNumber
+        dialogView.findViewById<TextView>(R.id.tv_dialog_subject).text = report.subjectName
+        
+        val createdDate = report.createdAt ?: "N/A"
+        dialogView.findViewById<TextView>(R.id.tv_dialog_date).text = if (createdDate.contains(" ")) createdDate.split(" ")[0] else createdDate
         
         // Detailed Scores
         dialogView.findViewById<TextView>(R.id.tv_dialog_marks).text = report.score.toInt().toString()
         dialogView.findViewById<TextView>(R.id.tv_dialog_q).text = report.totalQuestions.toString()
         dialogView.findViewById<TextView>(R.id.tv_dialog_total).text = report.maxScore.toInt().toString()
-        dialogView.findViewById<TextView>(R.id.tv_dialog_percent).text = "${report.percentage}%"
+        dialogView.findViewById<TextView>(R.id.tv_dialog_percent).text = String.format(java.util.Locale.getDefault(), "%.2f%%", report.percentage)
+        
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         
         dialogView.findViewById<ImageView>(R.id.btn_close_dialog).setOnClickListener { dialog.dismiss() }
         dialogView.findViewById<Button>(R.id.btn_close_report).setOnClickListener { dialog.dismiss() }
@@ -164,10 +175,10 @@ class ReportsActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun downloadReport(sessionId: Int, fileName: String) {
+    private fun downloadReport(reportId: Int, fileName: String) {
         Toast.makeText(this, "Downloading $fileName...", Toast.LENGTH_SHORT).show()
 
-        RetrofitClient.getService(this).downloadReport(sessionId).enqueue(object : Callback<okhttp3.ResponseBody> {
+        RetrofitClient.getService(this).downloadReportById(reportId).enqueue(object : Callback<okhttp3.ResponseBody> {
             override fun onResponse(call: Call<okhttp3.ResponseBody>, response: Response<okhttp3.ResponseBody>) {
                 if (response.isSuccessful) {
                     response.body()?.let { body ->
@@ -179,7 +190,7 @@ class ReportsActivity : AppCompatActivity() {
                         } else {
                             // If MediaStore failed (e.g. filename collision), try a fallback name
                             Toast.makeText(this@ReportsActivity, "Failed to save. Retrying...", Toast.LENGTH_SHORT).show()
-                            val fallbackName = "Report_${sessionId}_${System.currentTimeMillis()}.pdf"
+                            val fallbackName = "Report_${reportId}_${System.currentTimeMillis()}.pdf"
                             val retryUri = saveFileToDownloads(body, fallbackName)
                              if (retryUri != null) {
                                 openFile(retryUri)
@@ -232,6 +243,47 @@ class ReportsActivity : AppCompatActivity() {
         } else {
             null
         }
+    }
+
+    private fun downloadAllReports() {
+        Toast.makeText(this, "Preparing all reports...", Toast.LENGTH_SHORT).show()
+
+        RetrofitClient.getService(this).downloadAllReports().enqueue(object : Callback<okhttp3.ResponseBody> {
+            override fun onResponse(call: Call<okhttp3.ResponseBody>, response: Response<okhttp3.ResponseBody>) {
+                if (response.isSuccessful) {
+                    response.body()?.let { body ->
+                        val fileName = "all_viva_reports_${System.currentTimeMillis()}.zip"
+                        val savedUri = saveFileToDownloads(body, fileName)
+                        if (savedUri != null) {
+                            Toast.makeText(this@ReportsActivity, "All reports downloaded: $fileName", Toast.LENGTH_LONG).show()
+                            // Optionally open the ZIP file
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW)
+                                intent.setDataAndType(savedUri, "application/zip")
+                                intent.flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NO_HISTORY
+                                startActivity(intent)
+                            } catch (e: Exception) {
+                                // No ZIP viewer, that's okay
+                            }
+                        } else {
+                            Toast.makeText(this@ReportsActivity, "Failed to save ZIP file", Toast.LENGTH_LONG).show()
+                        }
+                    } ?: run {
+                        Toast.makeText(this@ReportsActivity, "Server returned empty file", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    val errorMsg = if (response.code() == 404) {
+                        "No reports available to download"
+                    } else {
+                        "Download Failed. Server Code: ${response.code()}"
+                    }
+                    Toast.makeText(this@ReportsActivity, errorMsg, Toast.LENGTH_LONG).show()
+                }
+            }
+            override fun onFailure(call: Call<okhttp3.ResponseBody>, t: Throwable) {
+                Toast.makeText(this@ReportsActivity, "Network Error: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
 
     private fun openFile(uri: android.net.Uri) {

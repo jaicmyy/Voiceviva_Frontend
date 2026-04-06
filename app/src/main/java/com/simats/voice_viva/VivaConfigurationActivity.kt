@@ -43,7 +43,7 @@ class VivaConfigurationActivity : AppCompatActivity() {
     
     private lateinit var tvSuccessMsg: TextView
     private var subjectsList = mutableListOf<Subject>()
-    private var selectedSubjectId: Int? = null
+    private var selectedSubjectId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,19 +95,25 @@ class VivaConfigurationActivity : AppCompatActivity() {
 
         // --- Bottom Navigation Logic ---
         findViewById<LinearLayout>(R.id.bottom_nav_subjects).setOnClickListener {
-            startActivity(Intent(this, DashboardActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT })
+            val intent = Intent(this, DashboardActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT }
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
         findViewById<LinearLayout>(R.id.bottom_nav_assignment).setOnClickListener {
-            startActivity(Intent(this, StudentAssignmentActivity::class.java).apply {
+            val intent = Intent(this, StudentAssignmentActivity::class.java).apply {
                 putStringArrayListExtra("subjects", ArrayList(subjectsList.map { it.name }))
-            })
+            }
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
         findViewById<LinearLayout>(R.id.bottom_nav_reports).setOnClickListener {
-            startActivity(Intent(this, ReportsActivity::class.java).apply {
+            val intent = Intent(this, ReportsActivity::class.java).apply {
                 putStringArrayListExtra("subjects", ArrayList(subjectsList.map { it.name }))
-            })
+            }
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
     }

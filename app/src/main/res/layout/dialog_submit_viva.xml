@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="Submit Viva Examination?"
-        android:textColor="#212121"
+        android:textColor="@color/primary_navy"
         android:textSize="20sp"
         android:textStyle="bold"
         app:layout_constraintTop_toBottomOf="@id/icon_warning"
@@ -60,7 +60,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Submit button will be enabled in 19:39"
-            android:textColor="#1565C0"
+            android:textColor="@color/action_blue"
             android:textSize="14sp"
             android:textStyle="bold" />
 

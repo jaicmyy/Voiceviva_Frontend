@@ -49,7 +49,7 @@ class MicrophoneAccessActivity : AppCompatActivity() {
 
     private fun navigateToNext() {
         val intent = Intent(this, MicGrantedActivity::class.java)
-        intent.putExtra("SUBJECT_ID", getIntent().getIntExtra("SUBJECT_ID", -1))
+        intent.putExtra("SUBJECT_ID", getIntent().getStringExtra("SUBJECT_ID"))
         intent.putExtra("SUBJECT_NAME", getIntent().getStringExtra("SUBJECT_NAME"))
         startActivity(intent)
         finish()

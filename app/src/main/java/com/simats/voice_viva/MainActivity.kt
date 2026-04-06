@@ -12,6 +12,14 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(applicationContext, "CRASH: ${throwable.message}", android.widget.Toast.LENGTH_LONG).show()
+                throwable.printStackTrace()
+            }
+        }
+
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         

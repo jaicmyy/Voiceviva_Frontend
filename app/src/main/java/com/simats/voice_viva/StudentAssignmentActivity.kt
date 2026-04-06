@@ -67,7 +67,11 @@ class StudentAssignmentActivity : AppCompatActivity() {
             if (reg.isEmpty() || selectedSubject == null || subName == "All Subjects") {
                 Toast.makeText(this, "Please enter Reg No and select a valid Subject", Toast.LENGTH_SHORT).show()
             } else {
-                val password = "STU" + (1000..9999).random().toString() + "X" + (10..99).random().toString()
+                val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                var password = "STU"
+                for (i in 0 until 8) {
+                    password += chars[(0 until chars.length).random()]
+                }
                 
                 val req = AssignStudentRequest(reg, selectedSubject.id, password)
                 RetrofitClient.getService(this).assignStudent(req).enqueue(object : Callback<Void> {
@@ -94,21 +98,24 @@ class StudentAssignmentActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.bottom_nav_subjects)?.setOnClickListener {
             val intent = Intent(this, DashboardActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
 
         findViewById<LinearLayout>(R.id.bottom_nav_config)?.setOnClickListener {
             val intent = Intent(this, VivaConfigurationActivity::class.java)
             intent.putStringArrayListExtra("subjects", subjectsList)
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
 
         findViewById<LinearLayout>(R.id.bottom_nav_reports)?.setOnClickListener {
             val intent = Intent(this, ReportsActivity::class.java)
             intent.putStringArrayListExtra("subjects", subjectsList)
-            startActivity(intent)
+            val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+            startActivity(intent, options.toBundle())
             finish()
         }
     }

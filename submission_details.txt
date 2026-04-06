@@ -1,0 +1,55 @@
+Email Format:
+
+App Name:
+Voice-viva
+
+Student Name:
+[Enter Student Name]
+
+Reg No:
+[Enter Registration Number]
+
+Mobile no:
+[Enter Mobile Number]
+
+Course Code:
+[Enter Course Code]
+
+Short Description: (maximum of 80 characters)
+AI-powered voice-based examination system for students and examiners.
+
+Full Description: (maximum of 4000 characters)
+Voice-viva is an innovative mobile application designed to transform oral examinations. Leveraging advanced AI and speech recognition, it enables seamless, automated viva assessments.
+
+Key Features:
+- Secure voice-based authentication and assessment.
+- Real-time transcription and evaluation of student answers.
+- Automated grading and instant feedback.
+- Comprehensive dashboard for students to track performance.
+- robust admin panel for managing subjects and exam configurations.
+
+Privacy Policy URL: (https)
+https://[your-github-username].github.io/Voiceviva-Policy/privacy-policy.html
+(Note: You must upload the generated HTML files to GitHub Pages first to get this URL)
+
+Delete Account URL: (https)
+https://[your-github-username].github.io/Voiceviva-Policy/delete-data.html
+(Note: You must upload the generated HTML files to GitHub Pages first to get this URL)
+
+Emails: (comma separated email list - minimum 12)
+simats.git@gmail.com, [add 11 more emails]
+
+App Access credentials:
+User login (Student)
+username/email: 192224144
+password: STUXADQOXSB
+
+Admin login
+username/email: ADMIN001
+password: admin123
+
+Attachments Checklist:
+[ ] App icon (512*512 px)
+[ ] Feature graphic (1024*500 px)
+[ ] Screenshots (min 5)
+[ ] Android app bundle (.aab) - voice-viva-release.aab

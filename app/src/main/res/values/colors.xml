@@ -2,4 +2,13 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    
+    <!-- Website Brand Colors -->
+    <color name="primary_navy">#030213</color>
+    <color name="action_blue">#3b82f6</color>
+    <color name="mic_teal">#14b8a6</color>
+    <color name="surface_gray">#F8FAFC</color>
+    <color name="card_border">#E9EBEF</color>
+    <color name="system_blue_bg">#F0F5FF</color>
+    <color name="student_teal_bg">#E0F7FA</color>
 </resources>

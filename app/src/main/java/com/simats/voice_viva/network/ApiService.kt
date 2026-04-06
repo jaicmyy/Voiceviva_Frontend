@@ -30,14 +30,14 @@ interface ApiService {
     @Multipart
     @PUT("api/admin/subjects/{id}")
     fun editSubject(
-        @Path("id") id: Int,
+        @Path("id") id: String,
         @Part("name") name: RequestBody,
         @Part("code") code: RequestBody,
         @Part syllabus: MultipartBody.Part? = null
     ): Call<Subject>
 
     @DELETE("api/admin/subjects/{id}")
-    fun deleteSubject(@Path("id") id: Int): Call<Void>
+    fun deleteSubject(@Path("id") id: String): Call<Void>
 
     // Admin - Assignments
     @GET("api/admin/student-assignments")
@@ -52,7 +52,7 @@ interface ApiService {
 
     // Student - Dashboard
     @GET("api/student/assigned-subject")
-    fun getAssignedSubject(): Call<List<AssignedSubjectResponse>>
+    fun getAssignedSubject(): Call<AssignedSubjectResponse>
 
     // Viva Session
     @POST("api/viva/start")
@@ -73,7 +73,15 @@ interface ApiService {
     @GET("api/admin/reports")
     fun getReports(): Call<List<ReportResponse>>
 
-    // Reports - Download PDF
+    // Reports - Download PDF by Session ID
     @GET("api/viva/{session_id}/report")
     fun downloadReport(@Path("session_id") sessionId: Int): Call<ResponseBody>
+
+    // Reports - Download PDF by Report ID (Alternative)
+    @GET("api/admin/reports/{report_id}/download")
+    fun downloadReportById(@Path("report_id") reportId: Int): Call<ResponseBody>
+
+    // Reports - Download All Reports as ZIP
+    @GET("api/admin/reports/download-all")
+    fun downloadAllReports(): Call<ResponseBody>
 }

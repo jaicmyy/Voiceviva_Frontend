@@ -106,6 +106,7 @@
                 app:cornerRadius="8dp"
                 app:icon="@drawable/ic_eye"
                 app:iconGravity="textStart"
+                android:gravity="center"
                 app:iconTint="#2962FF" />
 
             <com.google.android.material.button.MaterialButton

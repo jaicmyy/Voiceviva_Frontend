@@ -18,11 +18,17 @@ import retrofit2.Response
 class StudentDashboardActivity : AppCompatActivity() {
     
     private var assignedSubjects = mutableListOf<AssignedSubjectResponse>()
-    private var selectedSubjectId: Int? = null
+    private var selectedSubjectId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_student_dashboard)
+        try {
+            setContentView(R.layout.activity_student_dashboard)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "Layout Error: ${e.message}", Toast.LENGTH_LONG).show()
+            return
+        }
 
         val regId = intent.getStringExtra("REG_ID") ?: ""
         val tvWelcome = findViewById<TextView>(R.id.tv_welcome)
@@ -33,8 +39,9 @@ class StudentDashboardActivity : AppCompatActivity() {
             tvWelcome.text = "Welcome, $regId"
         }
 
-        findViewById<ImageView>(R.id.btn_back).setOnClickListener {
-            finish()
+        findViewById<ImageView>(R.id.btn_menu)?.setOnClickListener {
+            // Menu clicked placeholder
+            Toast.makeText(this, "Menu clicked", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<LinearLayout>(R.id.btn_logout).setOnClickListener {
@@ -47,10 +54,6 @@ class StudentDashboardActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_start_viva).setOnClickListener {
             if (selectedSubjectId != null) {
                 val intent = Intent(this, VivaExaminationActivity::class.java)
-                // The file list shows VivaExaminationActivity exists. Let's assume flow is Dashboard -> VivaQuestionsActivity based on previous context.
-                // Wait, line 49 says VivaExaminationActivity. Let me check that file first before changing the target.
-                // Actually, the user's issue is about the viva page. 
-                // If I change it to pass EXTRA, I should pass it to whatever is being started.
                 intent.putExtra("SUBJECT_ID", selectedSubjectId)
                 intent.putExtra("SUBJECT_NAME", findViewById<TextView>(R.id.tv_subject_name).text.toString())
                 startActivity(intent)
@@ -63,35 +66,47 @@ class StudentDashboardActivity : AppCompatActivity() {
     }
 
     private fun fetchAssignedSubjects(tvWelcome: TextView, tvSubjectName: TextView) {
-        RetrofitClient.getService(this).getAssignedSubject().enqueue(object : Callback<List<AssignedSubjectResponse>> {
-            override fun onResponse(call: Call<List<AssignedSubjectResponse>>, response: Response<List<AssignedSubjectResponse>>) {
-                if (response.isSuccessful) {
-                    val subjects = response.body() ?: emptyList()
-                    assignedSubjects.clear()
-                    assignedSubjects.addAll(subjects)
+        try {
+            RetrofitClient.getService(this).getAssignedSubject().enqueue(object : Callback<AssignedSubjectResponse> {
+                override fun onResponse(call: Call<AssignedSubjectResponse>, response: Response<AssignedSubjectResponse>) {
+                    try {
+                        if (response.isSuccessful && response.body() != null) {
+                            val sub = response.body()!!
+                            assignedSubjects.clear()
+                            assignedSubjects.add(sub)
 
-                    if (subjects.isNotEmpty()) {
-                        tvWelcome.text = "Welcome, ${subjects[0].registrationNumber}"
-                        // For now, we'll auto-select the first one if only one.
-                        // If multiple, we might want a real list, but the current layout is single-card.
-                        // I'll update the text and set the ID.
-                        updateSelectedSubject(0, tvSubjectName)
-                        
-                        if (subjects.size > 1) {
-                            Toast.makeText(this@StudentDashboardActivity, "Multiple subjects assigned. Showing first one.", Toast.LENGTH_SHORT).show()
+                            runOnUiThread {
+                                val regNum = sub.registrationNumber ?: "Student"
+                                tvWelcome.text = "Welcome, $regNum"
+                                
+                                val subName = sub.subjectName ?: "Unknown Subject"
+                                tvSubjectName.text = subName
+                                selectedSubjectId = sub.subjectId
+                            }
+                        } else {
+                            runOnUiThread {
+                                tvSubjectName.text = "No subject assigned"
+                                selectedSubjectId = null
+                            }
                         }
-                    } else {
-                        tvSubjectName.text = "No subject assigned"
-                        selectedSubjectId = null
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        runOnUiThread {
+                             tvSubjectName.text = "Error: ${e.message}"
+                        }
                     }
-                } else {
-                    tvSubjectName.text = "Error fetching subjects"
                 }
-            }
-            override fun onFailure(call: Call<List<AssignedSubjectResponse>>, t: Throwable) {
-                tvSubjectName.text = "Network Error"
-            }
-        })
+                override fun onFailure(call: Call<AssignedSubjectResponse>, t: Throwable) {
+                    runOnUiThread {
+                        tvSubjectName.text = "Network Error: ${t.message}"
+                        Toast.makeText(this@StudentDashboardActivity, "Failed to load subjects", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            })
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "API Init Error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun updateSelectedSubject(index: Int, tvSubjectName: TextView) {

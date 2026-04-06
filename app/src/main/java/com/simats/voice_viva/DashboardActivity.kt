@@ -37,7 +37,7 @@ class DashboardActivity : AppCompatActivity() {
 
     private val allSubjects = mutableListOf<Subject>()
     private var selectedPdfUri: Uri? = null
-    private var editingSubjectId: Int? = null
+    private var editingSubjectId: String? = null
 
     private val pickPdfLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -59,7 +59,13 @@ class DashboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_dashboard)
+        try {
+            setContentView(R.layout.activity_dashboard)
+        } catch (e: Exception) {
+            e.printStackTrace()
+             Toast.makeText(this, "Layout Error: ${e.message}", Toast.LENGTH_LONG).show()
+             return
+        }
 
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawer_layout)
         val dashboardContent = findViewById<View>(R.id.dashboard_content)
@@ -194,25 +200,34 @@ class DashboardActivity : AppCompatActivity() {
         }
 
         val call = if (editingSubjectId != null) {
-            RetrofitClient.apiService.editSubject(editingSubjectId!!, namePart, codePart, filePart)
+            RetrofitClient.getService(this).editSubject(editingSubjectId!!, namePart, codePart, filePart)
         } else {
             if (filePart == null) {
                 Toast.makeText(this, "Select PDF", Toast.LENGTH_SHORT).show()
                 return
             }
-            RetrofitClient.apiService.addSubject(namePart, codePart, filePart)
+            RetrofitClient.getService(this).addSubject(namePart, codePart, filePart)
         }
+
+        // Optimistic UI: Hide dialog and show Toast immediately
+        Toast.makeText(this, "Submission received! Processing PDF in background...", Toast.LENGTH_LONG).show()
+        goBackToDashboard()
 
         call.enqueue(object : Callback<Subject> {
             override fun onResponse(call: Call<Subject>, response: Response<Subject>) {
                 if (response.isSuccessful) {
-                    Toast.makeText(this@DashboardActivity, if (editingSubjectId != null) "Updated!" else "Added!", Toast.LENGTH_SHORT).show()
-                    fetchSubjects()
-                    goBackToDashboard()
+                    Toast.makeText(this@DashboardActivity, "Successfully processed: $name", Toast.LENGTH_SHORT).show()
+                    fetchSubjects() // Refresh the list once processing is actually done
+                } else {
+                    val errorMsg = try {
+                        val json = JSONObject(response.errorBody()?.string() ?: "{}")
+                        json.optString("error", "Failed to process $name")
+                    } catch (e: Exception) { "Failed to process $name" }
+                    Toast.makeText(this@DashboardActivity, errorMsg, Toast.LENGTH_LONG).show()
                 }
             }
             override fun onFailure(call: Call<Subject>, t: Throwable) {
-                Toast.makeText(this@DashboardActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@DashboardActivity, "Failed to process $name: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -220,19 +235,22 @@ class DashboardActivity : AppCompatActivity() {
     private fun navigateToAssignment() {
         val intent = Intent(this, StudentAssignmentActivity::class.java)
         intent.putStringArrayListExtra("subjects", ArrayList(allSubjects.map { it.name }))
-        startActivity(intent)
+        val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+        startActivity(intent, options.toBundle())
     }
 
     private fun navigateToVivaConfig() {
         val intent = Intent(this, VivaConfigurationActivity::class.java)
         intent.putStringArrayListExtra("subjects", ArrayList(allSubjects.map { it.name }))
-        startActivity(intent)
+        val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+        startActivity(intent, options.toBundle())
     }
 
     private fun navigateToReports() {
         val intent = Intent(this, ReportsActivity::class.java)
         intent.putStringArrayListExtra("subjects", ArrayList(allSubjects.map { it.name }))
-        startActivity(intent)
+        val options = androidx.core.app.ActivityOptionsCompat.makeSceneTransitionAnimation(this, findViewById(R.id.bottom_nav), "shared_bottom_nav")
+        startActivity(intent, options.toBundle())
     }
 
     private fun goBackToDashboard() {
@@ -273,7 +291,7 @@ class DashboardActivity : AppCompatActivity() {
     }
 
     private fun fetchSubjects() {
-        RetrofitClient.apiService.getSubjects().enqueue(object : Callback<List<Subject>> {
+        RetrofitClient.getService(this).getSubjects().enqueue(object : Callback<List<Subject>> {
             override fun onResponse(call: Call<List<Subject>>, response: Response<List<Subject>>) {
                 if (response.isSuccessful) {
                     allSubjects.clear()
@@ -309,15 +327,27 @@ class DashboardActivity : AppCompatActivity() {
             }
 
             row.findViewById<ImageView>(R.id.iv_view_row).setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${RetrofitClient.BASE_URL}uploads/syllabus/${subject.syllabusFile}")))
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${RetrofitClient.BASE_URL}uploads/syllabus_pdfs/${subject.syllabusFile}")))
             }
             row.findViewById<ImageView>(R.id.iv_delete_row).setOnClickListener {
-                RetrofitClient.apiService.deleteSubject(subject.id).enqueue(object : Callback<Void> {
-                    override fun onResponse(call: Call<Void>, response: Response<Void>) {
-                        if (response.isSuccessful) fetchSubjects()
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Delete Subject")
+                    .setMessage("Are you sure you want to delete this subject?")
+                    .setPositiveButton("Delete") { _, _ ->
+                        RetrofitClient.getService(this).deleteSubject(subject.id).enqueue(object : Callback<Void> {
+                            override fun onResponse(call: Call<Void>, response: Response<Void>) {
+                                if (response.isSuccessful) {
+                                    Toast.makeText(this@DashboardActivity, "Subject deleted", Toast.LENGTH_SHORT).show()
+                                    fetchSubjects()
+                                }
+                            }
+                            override fun onFailure(call: Call<Void>, t: Throwable) {
+                                Toast.makeText(this@DashboardActivity, "Delete failed: ${t.message}", Toast.LENGTH_SHORT).show()
+                            }
+                        })
                     }
-                    override fun onFailure(call: Call<Void>, t: Throwable) {}
-                })
+                    .setNegativeButton("Cancel", null)
+                    .show()
             }
             container.addView(row)
         }

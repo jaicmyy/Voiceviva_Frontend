@@ -10,6 +10,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.util.Locale
 
+import com.simats.voice_viva.network.SessionManager
+
 class VivaSubmissionActivity : AppCompatActivity() {
 
     private lateinit var tvNotice: TextView
@@ -20,45 +22,28 @@ class VivaSubmissionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_viva_submission)
 
-        tvNotice = findViewById(R.id.tv_submit_timer_notice)
-        btnSubmit = findViewById(R.id.btn_confirm_submit)
-        val btnReview = findViewById<Button>(R.id.btn_review_questions)
+        val btnReturn = findViewById<Button>(R.id.btn_return_dashboard)
         val btnBack = findViewById<ImageView>(R.id.btn_back_submission)
 
-        // Initially disable submit if there's a required wait time (as per image)
-        // For demonstration, let's set a 5-minute timer or use remaining time if passed
-        startSubmitTimer(21 * 60 + 35) // 21:35 from the image
-
-        btnBack.setOnClickListener { finish() }
-        btnReview.setOnClickListener { finish() }
-
-        btnSubmit.setOnClickListener {
-            Toast.makeText(this, "Viva Submitted Successfully!", Toast.LENGTH_LONG).show()
-            val intent = Intent(this, StudentDashboardActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+        btnBack.setOnClickListener { goToHome() }
+        
+        btnReturn.setOnClickListener {
+            goToHome()
         }
     }
 
-    private fun startSubmitTimer(seconds: Int) {
-        countDownTimer?.cancel()
-        countDownTimer = object : CountDownTimer(seconds * 1000L, 1000) {
-            override fun onTick(millisUntilFinished: Long) {
-                val mins = (millisUntilFinished / 1000) / 60
-                val secs = (millisUntilFinished / 1000) % 60
-                val timeStr = String.format(Locale.getDefault(), "%02d:%02d", mins, secs)
-                tvNotice.text = "Submit button will be enabled in\n$timeStr\nYou can review your answers using the\nquestion palette while waiting"
-                btnSubmit.isEnabled = false
-                btnSubmit.alpha = 0.5f
-            }
-
-            override fun onFinish() {
-                tvNotice.text = "You can now submit your viva examination"
-                btnSubmit.isEnabled = true
-                btnSubmit.alpha = 1.0f
-            }
-        }.start()
+    private fun goToHome() {
+        // SAFE LOGOUT
+        try {
+            com.simats.voice_viva.network.SessionManager(this@VivaSubmissionActivity).logout()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        
+        val intent = Intent(this, HomeActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
     }
 
     override fun onDestroy() {
